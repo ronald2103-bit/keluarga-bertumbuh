@@ -102,9 +102,16 @@
     const el = $('#apiBanner');
     const a = ui.api;
     el.className = 'banner show';
+    if (ui.chapter && ui.chapter.provider === 'offline') {
+      el.classList.add('ok');
+      el.innerHTML = 'Teks Alkitab dibaca dari <strong>penyimpanan offline</strong> perangkat ini — tidak perlu internet.';
+      return;
+    }
     if (a.reachable && a.configured && ui.chapter && ui.chapter.source === 'api') {
       el.classList.add('ok');
-      el.innerHTML = a.provider === 'youversion'
+      el.innerHTML = ui.chapter.provider === 'offline'
+        ? 'Teks Alkitab dibaca dari <strong>penyimpanan offline</strong> perangkat ini — tidak perlu internet.'
+        : a.provider === 'youversion'
         ? `Teks Alkitab ${esc((a.version || 'TB').toUpperCase())} dimuat melalui <strong>YouVersion Platform</strong>.`
         : `Terhubung ke <strong>Bible API LAI</strong> (${esc((a.version || 'tb').toUpperCase())}).`;
     } else if (a.provider === 'youversion') {
@@ -440,6 +447,7 @@
     $('#settingsChapter').value = s.plan.chapter;
     $('#settingsChapter').max = L.bookBySlug(s.plan.book).chapters;
     const dlg = $('#settingsDialog');
+    renderOfflineStatus();
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
   function applySettings() {
@@ -458,6 +466,33 @@
     if (isNative && Store.state.settings.reminderOn) scheduleNative(true, Store.state.settings.reminderTime);
     renderAll();
     toast(fam() ? `Pengaturan Keluarga ${fam()} tersimpan.` : 'Pengaturan keluarga tersimpan.');
+  }
+
+  /* ---------- Alkitab offline ---------- */
+  async function renderOfflineStatus() {
+    const m = await L.Offline.meta();
+    $('#offlineStatus').textContent = m
+      ? `Tersimpan: ${m.version} — ${m.books} kitab, ${m.chapters} pasal, ${m.verses.toLocaleString('id-ID')} ayat (diimpor ${shortDate(m.importedAt.slice(0, 10))}${m.fileName ? ', ' + m.fileName : ''}).`
+      : 'Belum ada teks Alkitab tersimpan di perangkat ini.';
+    if (m) {
+      $('#offlineVersion').value = m.version || 'TB';
+      $('#offlineCopyright').value = m.copyright || '';
+    }
+  }
+  async function importOffline() {
+    const f = $('#offlineFile').files[0];
+    if (!f) { toast('Pilih file teks Alkitab terlebih dahulu.'); return; }
+    $('#offlineStatus').textContent = 'Mengimpor… mohon tunggu.';
+    try {
+      const text = await f.text();
+      const m = await L.Offline.importText(text, { version: $('#offlineVersion').value.trim() || 'TB', copyright: $('#offlineCopyright').value.trim(), fileName: f.name });
+      toast(`Alkitab offline siap: ${m.chapters} pasal, ${m.verses.toLocaleString('id-ID')} ayat.`);
+      $('#offlineFile').value = '';
+      await renderOfflineStatus();
+      await loadChapter();
+    } catch (e) {
+      $('#offlineStatus').textContent = `Gagal mengimpor: ${e.message}`;
+    }
   }
 
   /* ---------- Sambutan & nama keluarga ---------- */
@@ -647,6 +682,14 @@
       switch (t.dataset.action) {
         case 'open-settings':
           openSettings();
+          break;
+        case 'offline-import':
+          importOffline();
+          break;
+        case 'offline-clear':
+          if (confirm('Hapus teks Alkitab offline dari perangkat ini?')) {
+            L.Offline.clear().then(() => { renderOfflineStatus(); loadChapter(); toast('Teks offline dihapus.'); });
+          }
           break;
         case 'edit-family':
           openWelcome();

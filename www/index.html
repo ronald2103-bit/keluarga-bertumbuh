@@ -249,6 +249,23 @@
         <p class="muted small">Satu pasal per hari. Bila hari ini belum selesai, pasal yang sama tetap menunggu besok.</p>
       </fieldset>
 
+      <fieldset>
+        <legend>Alkitab offline</legend>
+        <p class="muted small" id="offlineStatus">Belum ada teks Alkitab tersimpan di perangkat ini.</p>
+        <div class="row">
+          <label class="field"><span>Nama versi</span><input id="offlineVersion" type="text" maxlength="20" value="TB"></label>
+          <label class="field"><span>Keterangan hak cipta</span><input id="offlineCopyright" type="text" maxlength="160" placeholder="© Lembaga Alkitab Indonesia"></label>
+        </div>
+        <label class="field"><span>File teks Alkitab (.txt, .tsv, .csv, .json)</span>
+          <input id="offlineFile" type="file" accept=".txt,.tsv,.csv,.json,text/plain,application/json">
+        </label>
+        <p class="muted small">Gunakan hanya file yang sah, misalnya dari LAI setelah izin diberikan. Teks disimpan di perangkat ini saja dan dibaca tanpa internet. Format: lihat README.</p>
+        <div class="row">
+          <button class="btn soft" type="button" data-action="offline-import">Impor teks</button>
+          <button class="btn danger-link" type="button" data-action="offline-clear">Hapus teks offline</button>
+        </div>
+      </fieldset>
+
       <footer class="dialog-foot">
         <button class="btn danger-link" type="button" data-action="reset">Hapus semua data</button>
         <span class="spacer"></span>

@@ -51,6 +51,22 @@ Alternatif dengan PHP: `cd www && LAI_API_KEY=... php -S localhost:8000`.
 
 Setelah mengubah file di `www/`, naikkan `VERSION` di `www/sw.js` (misalnya `kb-v2`) agar perangkat pengguna mengambil versi terbaru.
 
+## 3b. Alkitab offline (tanpa internet)
+
+Di *Atur keluarga → Alkitab offline*, pilih file teks Alkitab lalu tekan **Impor teks**. Teks disimpan di perangkat itu (IndexedDB) dan dipakai lebih dulu daripada sumber online, jadi bacaan tampil tanpa koneksi internet. Aplikasinya sendiri juga tersimpan offline lewat service worker setelah dibuka sekali.
+
+Gunakan hanya file yang sah (misalnya file dari LAI setelah izin diberikan). Repo ini tidak menyertakan teks TB.
+
+Format yang diterima (satu ayat per baris; nama kitab boleh nama lengkap, singkatan Indonesia, atau kode USFM seperti `JHN`):
+```
+Yohanes<TAB>1<TAB>1<TAB>teks ayat
+Yoh;1;2;teks ayat
+Yohanes 1:3 teks ayat
+```
+atau JSON: `[{"book":"Yohanes","chapter":1,"verse":1,"text":"..."}]`, `{"Yohanes":{"1":{"1":"..."}}}`, atau `{"Yohanes":[["ayat 1","ayat 2"]]}`.
+
+Urutan sumber teks: offline di perangkat → YouVersion → Bible API LAI → parafrase contoh.
+
 ## 3a. Sumber teks TB gratis: YouVersion Platform (disarankan)
 
 YouVersion Platform gratis untuk pelayanan non-komersial (aplikasi ini dibagikan gratis untuk jemaat GPIB Eirene).

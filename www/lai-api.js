@@ -232,6 +232,122 @@
     return { title, verses };
   }
 
+  /* ---------- Alkitab offline (IndexedDB di perangkat) ----------
+     Teks diimpor SEKALI dari file yang sah (mis. file dari LAI setelah izin), lalu dibaca tanpa internet.
+     Format yang diterima:
+       - TSV/CSV/teks: satu ayat per baris  ->  Kitab <TAB|;|,> pasal <TAB|;|,> ayat <TAB|;|,> teks
+       - JSON: [{ "book": "Yohanes", "chapter": 1, "verse": 1, "text": "..." }, ...]
+       - JSON bertingkat: { "Yohanes": { "1": { "1": "...", "2": "..." } } }  atau  { "Yohanes": [[ "ayat1", "ayat2" ]] } */
+  const ALIASES = {
+    kejadian: ['kej', 'gen', 'genesis', 'kejadian'], mazmur: ['mzm', 'maz', 'psa', 'psalms', 'mazmur'],
+    amsal: ['ams', 'pro', 'proverbs', 'amsal'], matius: ['mat', 'mt', 'matthew', 'matius'],
+    markus: ['mrk', 'mar', 'mk', 'mark', 'markus'], lukas: ['luk', 'lk', 'luke', 'lukas'],
+    yohanes: ['yoh', 'jhn', 'jn', 'john', 'yohanes'], roma: ['rm', 'rom', 'romans', 'roma'],
+    efesus: ['ef', 'eph', 'ephesians', 'efesus'], filipi: ['flp', 'fil', 'php', 'phil', 'philippians', 'filipi'],
+    yakobus: ['yak', 'jas', 'james', 'yakobus']
+  };
+  const normBook = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  function bookSlugFor(name) {
+    const n = normBook(name);
+    for (const b of BOOKS) {
+      if ([b.slug, b.name, b.usfm, ...(ALIASES[b.slug] || [])].some((a) => normBook(a) === n)) return b.slug;
+    }
+    return n; // kitab lain tetap disimpan dengan nama yang dinormalkan
+  }
+
+  const Offline = {
+    db: null,
+    open() {
+      if (this.db) return Promise.resolve(this.db);
+      return new Promise((resolve, reject) => {
+        if (!global.indexedDB) return reject(new Error('IndexedDB tidak tersedia di perangkat ini.'));
+        const req = global.indexedDB.open('kb-alkitab-offline', 1);
+        req.onupgradeneeded = () => {
+          req.result.createObjectStore('chapters');
+          req.result.createObjectStore('meta');
+        };
+        req.onsuccess = () => { this.db = req.result; resolve(this.db); };
+        req.onerror = () => reject(req.error);
+      });
+    },
+    async tx(store, mode, fn) {
+      const db = await this.open();
+      return new Promise((resolve, reject) => {
+        const t = db.transaction(store, mode);
+        const out = fn(t.objectStore(store));
+        t.oncomplete = () => resolve(out instanceof global.IDBRequest ? out.result : out);
+        t.onerror = () => reject(t.error);
+      });
+    },
+    async meta() {
+      try { return await this.tx('meta', 'readonly', (s) => s.get('info')); } catch (e) { return null; }
+    },
+    async chapter(slug, chapter) {
+      try { return await this.tx('chapters', 'readonly', (s) => s.get(`${slug}:${chapter}`)); } catch (e) { return null; }
+    },
+    async clear() {
+      await this.tx('chapters', 'readwrite', (s) => s.clear());
+      await this.tx('meta', 'readwrite', (s) => s.clear());
+    },
+    /** Mengurai isi file menjadi Map 'slug:pasal' -> [{num, text}] */
+    parse(text) {
+      const map = new Map();
+      const add = (book, ch, v, t) => {
+        const c = parseInt(ch, 10);
+        const body = String(t == null ? '' : t).trim();
+        if (!book || !c || !body) return;
+        const key = `${bookSlugFor(book)}:${c}`;
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push({ num: String(v).trim(), text: body });
+      };
+      const trimmed = text.replace(/^﻿/, '').trim();
+      if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+        const data = JSON.parse(trimmed);
+        if (Array.isArray(data)) {
+          data.forEach((r) => add(r.book || r.kitab, r.chapter || r.pasal, r.verse || r.ayat, r.text || r.teks || r.isi));
+        } else {
+          Object.entries(data).forEach(([book, chs]) => {
+            const chList = Array.isArray(chs) ? chs.map((c, i) => [i + 1, c]) : Object.entries(chs);
+            chList.forEach(([ch, vs]) => {
+              const vList = Array.isArray(vs) ? vs.map((t, i) => [i + 1, t]) : Object.entries(vs);
+              vList.forEach(([v, t]) => add(book, ch, v, t));
+            });
+          });
+        }
+      } else {
+        trimmed.split(/\r?\n/).forEach((line) => {
+          if (!line.trim() || line.startsWith('#')) return;
+          const sep = ['\t', ';', ','].find((c) => line.split(c).length >= 4);
+          const parts = sep ? line.split(sep) : [];
+          if (!sep) {
+            // "Yohanes 1:1 teks..."
+            const m = line.match(/^\s*(.+?)\s+(\d+)[:.](\d+)\s+(.+)$/);
+            if (m) add(m[1], m[2], m[3], m[4]);
+            return;
+          }
+          add(parts[0], parts[1], parts[2], parts.slice(3).join(sep));
+        });
+      }
+      map.forEach((list) => list.sort((a, b) => parseInt(a.num, 10) - parseInt(b.num, 10)));
+      return map;
+    },
+    async importText(text, info) {
+      const map = this.parse(text);
+      if (!map.size) throw new Error('Tidak ada ayat yang dikenali. Periksa format file (lihat README).');
+      await this.clear();
+      const entries = [...map];
+      for (let i = 0; i < entries.length; i += 200) {
+        const chunk = entries.slice(i, i + 200);
+        await this.tx('chapters', 'readwrite', (s) => chunk.forEach(([k, v]) => s.put(v, k)));
+      }
+      const verses = entries.reduce((n, [, v]) => n + v.length, 0);
+      const books = new Set(entries.map(([k]) => k.split(':')[0]));
+      const meta = { version: info.version || 'TB', copyright: info.copyright || '', fileName: info.fileName || '', chapters: map.size, verses, books: books.size, importedAt: new Date().toISOString() };
+      await this.tx('meta', 'readwrite', (s) => s.put(meta, 'info'));
+      return meta;
+    }
+  };
+
   /* ---------- YouVersion: panggilan & pengurai ---------- */
   function lsGet(k) { try { return JSON.parse(global.localStorage.getItem(k)); } catch (e) { return null; } }
   function lsSet(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* abaikan */ } }
@@ -336,6 +452,13 @@
     const base = { book: book.slug, bookName: book.name, chapter, fallbackTheme: book.theme };
     let error = '';
 
+    const off = await Offline.chapter(book.slug, chapter);
+    if (off && off.length) {
+      const m = (await Offline.meta()) || {};
+      const attribution = `Alkitab ${m.version || ''} (tersimpan offline di perangkat)${m.copyright ? ' — ' + m.copyright : ''}.`;
+      return { ...base, source: 'api', provider: 'offline', title: '', verses: off, attribution };
+    }
+
     if (status && status.provider === 'youversion') {
       try {
         const r = await yvChapter(book, chapter);
@@ -380,5 +503,5 @@
     return { ...base, source: 'none', error, title: '', verses: [] };
   }
 
-  global.LAI = { CONFIG: LAI_CONFIG, YV, BOOKS, SAMPLE, bookBySlug, getStatus, getChapter, normalize, yvParse };
+  global.LAI = { CONFIG: LAI_CONFIG, YV, Offline, BOOKS, SAMPLE, bookBySlug, getStatus, getChapter, normalize, yvParse };
 })(window);
