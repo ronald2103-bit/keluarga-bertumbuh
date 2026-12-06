@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keluarga Bertumbuh</title>
+  <meta name="description" content="Baca Alkitab dan berdoa bersama keluarga, satu pasal setiap hari.">
+  <meta name="theme-color" content="#1f7a74">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Lewati ke konten</a>
+
+  <!-- ===== Header ===== -->
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top" aria-label="Keluarga Bertumbuh — beranda">
+        <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="23" fill="#1f7a74"/>
+          <path d="M10 31c5-2.2 9.4-2.2 14 0 4.6-2.2 9-2.2 14 0v4c-5-2.2-9.4-2.2-14 0-4.6-2.2-9-2.2-14 0z" fill="#fbf6ee"/>
+          <path d="M24 30V17" stroke="#fbf6ee" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M24 21c0-4.5 3.4-7.5 8-7.5 0 4.5-3.4 7.5-8 7.5z" fill="#f3a48d"/>
+          <path d="M24 24c0-3.8-2.9-6.3-6.8-6.3 0 3.8 2.9 6.3 6.8 6.3z" fill="#f3a48d"/>
+        </svg>
+        <span class="brand-text"><strong>Keluarga</strong> Bertumbuh</span>
+      </a>
+      <div class="top-actions">
+        <label class="switch" title="Bahasa lebih sederhana, pertanyaan anak, dan tantangan hafalan">
+          <input type="checkbox" id="kidToggle">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-label">Mode anak</span>
+        </label>
+        <button class="btn ghost" id="openSettings" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11a4 4 0 1 0-8 0M4 20c.8-3.5 4-6 8-6s7.2 2.5 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Atur keluarga</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <!-- ===== Sapaan ===== -->
+    <section class="hero" id="top">
+      <div class="hero-text">
+        <p class="eyebrow" id="todayDate"></p>
+        <h1 id="greeting">Selamat datang</h1>
+        <p class="lead" id="heroLead"></p>
+      </div>
+      <dl class="hero-stats" id="heroStats"></dl>
+    </section>
+
+    <div class="banner" id="apiBanner" role="status"></div>
+
+    <div class="grid">
+      <!-- ===== Bacaan hari ini ===== -->
+      <section class="card reading" id="bacaan" aria-labelledby="readingTitle">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">Bacaan hari ini</p>
+            <h2 id="readingTitle">Memuat bacaan…</h2>
+            <p class="muted" id="readingSub"></p>
+          </div>
+          <label class="field compact">
+            <span>Kitab</span>
+            <select id="bookSelect" aria-label="Pilih kitab bacaan"></select>
+          </label>
+        </div>
+        <div class="source-note" id="sourceNote" hidden></div>
+        <div class="scripture" id="scripture" aria-live="polite"></div>
+        <p class="attribution" id="attribution"></p>
+        <div class="actions">
+          <button class="btn primary" id="markDone" type="button">Tandai selesai hari ini</button>
+          <button class="btn soft" id="listenBtn" type="button" aria-controls="audioNote">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+            Dengarkan pasal
+          </button>
+          <a class="btn ghost" href="#renungan">Lanjut ke renungan</a>
+        </div>
+        <p class="audio-note" id="audioNote" hidden>
+          Fitur audio menunggu integrasi sumber audio resmi. Kami tidak memakai rekaman yang berhak cipta tanpa izin.
+        </p>
+      </section>
+
+      <!-- ===== Progres & anggota ===== -->
+      <div class="side">
+        <section class="card" id="progres" aria-labelledby="progressTitle">
+          <p class="eyebrow">Progres keluarga</p>
+          <h2 id="progressTitle">Pekan ini</h2>
+          <ol class="week" id="weekDots" aria-label="Bacaan Senin sampai Minggu"></ol>
+          <div class="mini-stats" id="progressStats"></div>
+          <details class="history">
+            <summary>Riwayat bacaan</summary>
+            <ol id="historyList" class="history-list"></ol>
+          </details>
+        </section>
+
+        <section class="card" id="anggota" aria-labelledby="membersTitle">
+          <div class="card-head tight">
+            <div>
+              <p class="eyebrow">Anggota keluarga</p>
+              <h2 id="membersTitle">Siapa sudah membaca?</h2>
+            </div>
+          </div>
+          <ul class="members" id="memberList"></ul>
+          <button class="btn link" type="button" data-action="open-settings">Ubah nama &amp; jumlah anggota</button>
+        </section>
+      </div>
+
+      <!-- ===== Renungan ===== -->
+      <section class="card devotion" id="renungan" aria-labelledby="devotionTitle">
+        <p class="eyebrow">Renungan &amp; diskusi <span class="kid-badge">Versi anak</span></p>
+        <h2 id="devotionTitle">Renungan hari ini</h2>
+        <p class="theme-pill" id="themePill"></p>
+        <p id="devotionSummary"></p>
+        <blockquote class="key-verse" id="keyVerse"></blockquote>
+        <h3 class="h-small">Pertanyaan diskusi keluarga</h3>
+        <ol class="questions" id="questionList"></ol>
+        <a class="btn primary" href="#doa">Buka panduan doa</a>
+      </section>
+
+      <!-- ===== Doa bersama ===== -->
+      <section class="card prayer" id="doa" aria-labelledby="prayerTitle">
+        <p class="eyebrow">Doa bersama</p>
+        <h2 id="prayerTitle">Panduan doa</h2>
+        <div class="prayer-text" id="prayerText"></div>
+        <button class="btn primary" id="prayedBtn" type="button">Doa ini sudah dilakukan</button>
+
+        <h3 class="h-small">Pokok doa keluarga</h3>
+        <form class="inline-form" id="prayerForm" autocomplete="off">
+          <select id="prayerMember" aria-label="Diajukan oleh"></select>
+          <input id="prayerInput" type="text" maxlength="200" placeholder="Contoh: kesehatan Oma, ujian Kakak…" aria-label="Pokok doa baru" required>
+          <button class="btn soft" type="submit">Tambah</button>
+        </form>
+        <ul class="item-list" id="prayerList"></ul>
+      </section>
+
+      <!-- ===== Hafalan (mode anak) ===== -->
+      <section class="card memory" id="hafalan" aria-labelledby="memoryTitle" hidden>
+        <p class="eyebrow">Tantangan hafalan</p>
+        <h2 id="memoryTitle">Ayo hafalkan!</h2>
+        <div id="memoryBody"></div>
+      </section>
+
+      <!-- ===== Papan syukur ===== -->
+      <section class="card gratitude" id="syukur" aria-labelledby="gratitudeTitle">
+        <p class="eyebrow">Papan syukur</p>
+        <h2 id="gratitudeTitle">Hari ini kami bersyukur untuk…</h2>
+        <form class="inline-form" id="gratitudeForm" autocomplete="off">
+          <select id="gratitudeMember" aria-label="Ditulis oleh"></select>
+          <input id="gratitudeInput" type="text" maxlength="200" placeholder="Tulis satu hal yang disyukuri" aria-label="Hal yang disyukuri" required>
+          <button class="btn soft" type="submit">Tempel</button>
+        </form>
+        <ul class="sticky-board" id="gratitudeList"></ul>
+      </section>
+
+      <!-- ===== Catatan & favorit ===== -->
+      <section class="card notes" id="catatan" aria-labelledby="notesTitle">
+        <p class="eyebrow">Catatan &amp; ayat favorit</p>
+        <h2 id="notesTitle">Catatan keluarga</h2>
+        <form class="note-form" id="noteForm" autocomplete="off">
+          <div class="row">
+            <label class="field compact"><span>Jenis</span>
+              <select id="noteScope">
+                <option value="keluarga">Catatan keluarga</option>
+                <option value="pribadi">Catatan pribadi</option>
+              </select>
+            </label>
+            <label class="field compact"><span>Penulis</span>
+              <select id="noteMember"></select>
+            </label>
+          </div>
+          <textarea id="noteInput" rows="3" maxlength="1000" placeholder="Apa yang Tuhan ajarkan lewat pasal ini?" aria-label="Isi catatan" required></textarea>
+          <div class="row between">
+            <label class="field compact"><span>Tampilkan</span>
+              <select id="noteFilter">
+                <option value="chapter">Pasal ini</option>
+                <option value="all">Semua catatan</option>
+              </select>
+            </label>
+            <button class="btn soft" type="submit">Simpan catatan</button>
+          </div>
+        </form>
+        <ul class="item-list" id="noteList"></ul>
+        <h3 class="h-small">Ayat favorit</h3>
+        <p class="muted small">Ketuk ikon bintang di samping ayat untuk menandainya.</p>
+        <ul class="item-list" id="favoriteList"></ul>
+      </section>
+
+      <!-- ===== Ringkasan mingguan ===== -->
+      <section class="card weekly" id="laporan" aria-labelledby="weeklyTitle">
+        <p class="eyebrow">Ringkasan mingguan</p>
+        <h2 id="weeklyTitle">7 hari terakhir</h2>
+        <div class="weekly-grid" id="weeklyBody"></div>
+      </section>
+
+      <!-- ===== Pengingat ===== -->
+      <section class="card reminder" id="pengingat" aria-labelledby="reminderTitle">
+        <p class="eyebrow">Pengingat</p>
+        <h2 id="reminderTitle">Jam baca keluarga</h2>
+        <label class="field"><span>Ingatkan setiap hari pukul</span>
+          <input type="time" id="reminderTime" value="19:00">
+        </label>
+        <button class="btn soft" id="reminderBtn" type="button">Aktifkan pengingat</button>
+        <p class="muted small" id="reminderStatus"></p>
+      </section>
+    </div>
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <div class="wrap">
+      <p><strong>Keluarga Bertumbuh</strong> — bertumbuh bersama dalam firman, doa, dan syukur.</p>
+      <p class="small" id="footerAttribution"></p>
+      <p class="small">Data keluarga, doa, dan catatan tersimpan hanya di perangkat ini (localStorage).
+        <button class="btn link small" type="button" data-action="export">Unduh cadangan data</button></p>
+      <p class="small">© <span id="year"></span> Keluarga Bertumbuh. Teks Alkitab adalah hak cipta pemiliknya dan digunakan sesuai lisensi.</p>
+    </div>
+  </footer>
+
+  <!-- ===== Dialog pengaturan ===== -->
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <form method="dialog" id="settingsForm" class="settings">
+      <header class="dialog-head">
+        <h2 id="settingsTitle">Pengaturan keluarga</h2>
+        <button class="icon-btn" value="cancel" aria-label="Tutup">✕</button>
+      </header>
+
+      <label class="field"><span>Nama keluarga (opsional)</span>
+        <input id="familyName" type="text" maxlength="40" placeholder="Contoh: Siregar">
+      </label>
+
+      <fieldset>
+        <legend>Anggota keluarga</legend>
+        <label class="field compact"><span>Jumlah anggota</span>
+          <input id="memberCount" type="number" min="1" max="12" value="4">
+        </label>
+        <div id="memberRows" class="member-rows"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Rencana baca</legend>
+        <div class="row">
+          <label class="field"><span>Kitab awal</span><select id="settingsBook"></select></label>
+          <label class="field"><span>Mulai dari pasal</span><input id="settingsChapter" type="number" min="1" value="1"></label>
+        </div>
+        <p class="muted small">Satu pasal per hari. Bila hari ini belum selesai, pasal yang sama tetap menunggu besok.</p>
+      </fieldset>
+
+      <footer class="dialog-foot">
+        <button class="btn danger-link" type="button" data-action="reset">Hapus semua data</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" value="cancel">Batal</button>
+        <button class="btn primary" value="save" id="saveSettings">Simpan</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="lai-api.js"></script>
+  <script src="family-features.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,670 @@
+/* =============================================================
+   app.js — Tampilan & interaksi Keluarga Bertumbuh
+   Bergantung pada: lai-api.js (window.LAI), family-features.js (window.Family)
+   ============================================================= */
+(function () {
+  'use strict';
+
+  const L = window.LAI;
+  const F = window.Family;
+  const { Store, Plan, Members, Devotion, Prayers, Gratitude, Notes, Favorites, Memory, Reports, Reminders, esc, initials, dateKey, parseKey } = F;
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const ui = { chapter: null, devotion: null, api: { reachable: false, configured: false }, hideWords: true, loading: true };
+
+  const fmtLong = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const fmtShort = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
+  const fmtDay = new Intl.DateTimeFormat('id-ID', { weekday: 'short' });
+  const shortDate = (k) => fmtShort.format(parseKey(k));
+
+  /* ---------- Platform: Android (Capacitor) ---------- */
+  const Cap = window.Capacitor;
+  const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
+  const LocalNotif = isNative && Cap.Plugins ? Cap.Plugins.LocalNotifications : null;
+
+  /* ---------- Toast ---------- */
+  let toastTimer;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function avatar(m, sm) {
+    if (!m) return '';
+    return `<span class="avatar${sm ? ' sm' : ''}" style="background:${esc(m.color)}" aria-hidden="true">${esc(initials(m.name))}</span>`;
+  }
+  function memberName(id) {
+    const m = Members.byId(id);
+    return m ? m.name : 'Keluarga';
+  }
+  function memberOptions(selected, withFamily) {
+    const opts = withFamily ? [`<option value="">Seluruh keluarga</option>`] : [];
+    Members.list().forEach((m) => opts.push(`<option value="${esc(m.id)}"${m.id === selected ? ' selected' : ''}>${esc(m.name)}</option>`));
+    return opts.join('');
+  }
+
+  /* ---------- Header / sapaan ---------- */
+  function renderHeader() {
+    const now = new Date();
+    const h = now.getHours();
+    const salam = h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
+    const fam = Store.state.settings.familyName.trim().replace(/^keluarga\s+/i, '');
+    $('#greeting').textContent = fam ? `${salam}, Keluarga ${fam}` : `${salam}, keluarga!`;
+    $('#todayDate').textContent = fmtLong.format(now);
+    $('#heroLead').textContent = Store.state.plan.done
+      ? 'Bacaan hari ini sudah selesai. Terima kasih sudah bertumbuh bersama hari ini.'
+      : 'Satu pasal hari ini — dibaca, direnungkan, dan didoakan bersama.';
+    const reads = Members.readsOn().length;
+    $('#heroStats').innerHTML = `
+      <div><dt>Hari beruntun</dt><dd>${Plan.streak()}</dd></div>
+      <div><dt>Pasal selesai</dt><dd>${Store.state.history.length}</dd></div>
+      <div><dt>Sudah membaca</dt><dd>${reads}/${Members.list().length}</dd></div>`;
+    $('#year').textContent = now.getFullYear();
+  }
+
+  function renderBanner() {
+    const el = $('#apiBanner');
+    const a = ui.api;
+    el.className = 'banner show';
+    if (a.reachable && a.configured && ui.chapter && ui.chapter.source === 'api') {
+      el.classList.add('ok');
+      el.innerHTML = `Terhubung ke <strong>Bible API LAI</strong> (${esc((a.version || 'tb').toUpperCase())}).`;
+    } else if (a.reachable && a.configured) {
+      el.classList.add('warn');
+      el.innerHTML = `API key LAI sudah diatur, tetapi pasal ini gagal dimuat${ui.chapter && ui.chapter.error ? `: <em>${esc(ui.chapter.error)}</em>` : ''}. Menampilkan data contoh bila tersedia.`;
+    } else if (a.reachable) {
+      el.classList.add('warn');
+      el.innerHTML = '<strong>Mode pratinjau.</strong> API key LAI belum diatur di server, jadi teks pasal memakai parafrase contoh (bukan teks TB). Lihat README bagian "Memasukkan API key LAI".';
+    } else {
+      el.classList.add('warn');
+      el.innerHTML = '<strong>Mode pratinjau.</strong> Proxy Bible API belum berjalan (<code>api/lai.php</code> tidak terjangkau). Semua fitur tetap bisa dicoba dengan data contoh.';
+    }
+  }
+
+  /* ---------- Bacaan ---------- */
+  function fillBookSelects() {
+    const opts = L.BOOKS.map((b) => `<option value="${b.slug}">${esc(b.name)}</option>`).join('');
+    $('#bookSelect').innerHTML = opts;
+    $('#settingsBook').innerHTML = opts;
+    $('#bookSelect').value = Store.state.plan.book;
+  }
+
+  async function loadChapter() {
+    ui.loading = true;
+    renderReading();
+    const p = Store.state.plan;
+    ui.chapter = await L.getChapter(p.book, p.chapter, ui.api);
+    ui.loading = false;
+    buildDevotion();
+    renderBanner();
+    renderReading();
+    renderDevotion();
+    renderPrayer();
+    renderMemory();
+    renderNotes();
+  }
+
+  function buildDevotion() {
+    if (!ui.chapter) return;
+    ui.devotion = Devotion.build(ui.chapter, { kid: Store.state.settings.kidMode });
+  }
+
+  function renderReading() {
+    const p = Store.state.plan;
+    const book = L.bookBySlug(p.book);
+    $('#bookSelect').value = p.book;
+    $('#readingTitle').textContent = `${book.name} ${p.chapter}`;
+    const scr = $('#scripture');
+    const note = $('#sourceNote');
+    if (ui.loading || !ui.chapter) {
+      $('#readingSub').textContent = 'Memuat bacaan…';
+      scr.innerHTML = '<div class="skeleton"></div><div class="skeleton" style="width:85%"></div><div class="skeleton" style="width:92%"></div>';
+      note.hidden = true;
+      return;
+    }
+    const ch = ui.chapter;
+    const d = ui.devotion;
+    $('#readingSub').textContent = `${ch.title || d.title} · Tema: ${d.themeLabel} · Pasal ${p.chapter} dari ${book.chapters}`;
+
+    if (ch.source === 'sample') {
+      note.hidden = false;
+      note.innerHTML = '<strong>Teks contoh untuk pratinjau.</strong> Isi di bawah adalah parafrase ringkas, <em>bukan</em> teks Alkitab Terjemahan Baru. Teks resmi tampil setelah API key LAI diatur.';
+    } else if (ch.source === 'none') {
+      note.hidden = false;
+      note.innerHTML = '<strong>Teks pasal belum dapat ditampilkan.</strong> Data contoh hanya tersedia untuk pasal 1 dari Kejadian, Mazmur, Markus, Yohanes, dan Roma. Bacalah dari Alkitab cetak atau aplikasi resmi LAI; renungan dan doa di bawah tetap bisa dipakai.';
+    } else {
+      note.hidden = true;
+    }
+
+    if (!ch.verses.length) {
+      scr.innerHTML = `<p class="empty">Buka Alkitab keluarga pada ${esc(book.name)} ${p.chapter}, bacalah bersama, lalu tandai selesai.</p>`;
+    } else {
+      const keyNum = d.keyVerse && d.keyVerse.num;
+      scr.innerHTML = ch.verses.map((v) => {
+        const fav = Favorites.is(ch.book, ch.chapter, v.num);
+        return `<p class="verse${fav ? ' is-fav' : ''}${v.num === keyNum ? ' is-key' : ''}">
+          <button class="fav" type="button" data-action="fav" data-verse="${esc(v.num)}" aria-pressed="${fav}" aria-label="${fav ? 'Hapus' : 'Tandai'} ayat ${esc(v.num)} sebagai favorit">${fav ? '★' : '☆'}</button>
+          <span class="vnum">${esc(v.num)}</span><span class="vtext">${esc(v.text)}</span></p>`;
+      }).join('');
+    }
+    $('#attribution').textContent = ch.source === 'api'
+      ? L.CONFIG.attribution
+      : 'Parafrase contoh dibuat khusus untuk pratinjau aplikasi. Teks Alkitab resmi akan ditampilkan melalui Bible API LAI sesuai lisensi.';
+
+    const btn = $('#markDone');
+    btn.classList.toggle('done', p.done);
+    btn.textContent = p.done ? '✓ Selesai hari ini (batalkan)' : 'Tandai selesai hari ini';
+    btn.setAttribute('aria-pressed', String(p.done));
+  }
+
+  /* ---------- Progres & anggota ---------- */
+  function renderProgress() {
+    $('#weekDots').innerHTML = Reports.weekDots().map((d) => `
+      <li class="${d.done ? 'done' : ''} ${d.today ? 'today' : ''} ${d.future ? 'future' : ''}">
+        ${esc(fmtDay.format(parseKey(d.date)))}
+        <span class="dot" aria-label="${d.done ? 'selesai' : 'belum'}">✓</span>
+      </li>`).join('');
+    const w = Reports.weekly();
+    $('#progressStats').innerHTML = `
+      <div><strong>${w.chapters}</strong><span>pasal / 7 hari</span></div>
+      <div><strong>${w.streak}</strong><span>hari beruntun</span></div>
+      <div><strong>${Store.state.history.length}</strong><span>total pasal</span></div>`;
+    const hist = [...Store.state.history].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
+    $('#historyList').innerHTML = hist.length
+      ? hist.map((h) => `<li><span>${esc(h.bookName)} ${h.chapter}${h.theme ? ` · <span class="muted">${esc(Devotion.themeLabel(h.theme))}</span>` : ''}</span><time datetime="${h.date}">${esc(shortDate(h.date))}</time></li>`).join('')
+      : '<li class="empty-li">Belum ada riwayat. Tandai bacaan pertama hari ini!</li>';
+  }
+
+  function renderMembers() {
+    const reads = new Set(Members.readsOn());
+    $('#memberList').innerHTML = Members.list().map((m) => {
+      const on = reads.has(m.id);
+      return `<li class="member">${avatar(m)}
+        <span class="member-name"><strong>${esc(m.name)}</strong><span>${m.role === 'anak' ? 'Anak' : 'Dewasa'}</span></span>
+        <button class="read-toggle" type="button" data-action="toggle-read" data-id="${esc(m.id)}" aria-pressed="${on}">${on ? '✓ Sudah baca' : 'Belum'}</button></li>`;
+    }).join('');
+    ['#prayerMember', '#gratitudeMember', '#noteMember'].forEach((sel) => {
+      const el = $(sel);
+      const cur = el.value;
+      el.innerHTML = memberOptions(cur, sel !== '#gratitudeMember');
+      if (cur && Members.byId(cur)) el.value = cur;
+    });
+  }
+
+  /* ---------- Renungan ---------- */
+  function renderDevotion() {
+    const d = ui.devotion;
+    if (!d) return;
+    $('#devotionTitle').textContent = Store.state.settings.kidMode ? `Cerita hari ini: ${d.title}` : `Renungan: ${d.title}`;
+    $('#themePill').textContent = `Tema hari ini: ${d.themeLabel}`;
+    $('#devotionSummary').textContent = d.summary;
+    $('#keyVerse').innerHTML = d.keyVerse
+      ? `${esc(d.keyVerse.text)}<cite>Ayat utama · ${esc(d.keyVerse.ref)}${ui.chapter.source === 'sample' ? ' (parafrase contoh)' : ''}</cite>`
+      : `<span class="empty">Ayat utama akan tampil setelah teks pasal dimuat.</span><cite>${esc(d.ref)}</cite>`;
+    $('#questionList').innerHTML = d.questions.map((q) => `<li>${esc(q)}</li>`).join('');
+  }
+
+  /* ---------- Doa ---------- */
+  function renderPrayer() {
+    const d = ui.devotion;
+    if (d) {
+      $('#prayerTitle').textContent = `Doa bersama · ${d.themeLabel}`;
+      $('#prayerText').innerHTML = d.prayer.map((l) => `<p>${esc(l)}</p>`).join('');
+    }
+    const prayed = Prayers.prayedToday();
+    const btn = $('#prayedBtn');
+    btn.classList.toggle('done', prayed);
+    btn.textContent = prayed ? '✓ Sudah didoakan hari ini (batalkan)' : 'Doa ini sudah dilakukan';
+    btn.setAttribute('aria-pressed', String(prayed));
+
+    const list = Prayers.list();
+    $('#prayerList').innerHTML = list.length
+      ? list.map((p) => `<li class="item${p.status === 'terjawab' ? ' answered' : ''}">
+          ${avatar(Members.byId(p.memberId), true) || '<span class="avatar sm" style="background:#9aa7a4">K</span>'}
+          <div class="item-body"><span class="item-text">${esc(p.text)}</span>
+            <span class="item-meta">${esc(memberName(p.memberId))} · ${esc(shortDate(p.date))}${p.status === 'terjawab' ? ` · <span class="tag">Terjawab ${esc(shortDate(p.answeredDate))}</span>` : ''}</span></div>
+          <div class="item-actions">
+            <button class="chip-btn${p.status === 'terjawab' ? ' on' : ''}" type="button" data-action="prayer-answered" data-id="${esc(p.id)}">${p.status === 'terjawab' ? 'Aktifkan lagi' : 'Terjawab'}</button>
+            <button class="del" type="button" data-action="prayer-delete" data-id="${esc(p.id)}" aria-label="Hapus pokok doa">✕</button>
+          </div></li>`).join('')
+      : '<li class="empty-li">Belum ada pokok doa. Tambahkan yang ingin didoakan bersama.</li>';
+  }
+
+  /* ---------- Hafalan anak ---------- */
+  function renderMemory() {
+    const kid = Store.state.settings.kidMode;
+    const card = $('#hafalan');
+    card.hidden = !kid;
+    if (!kid || !ui.devotion) return;
+    const kv = ui.devotion.keyVerse;
+    if (!kv) {
+      $('#memoryBody').innerHTML = '<p class="muted">Tantangan hafalan muncul setelah teks pasal dimuat.</p>';
+      return;
+    }
+    const words = kv.text.split(/\s+/);
+    const shown = words.map((w, i) => (ui.hideWords && i % 3 === 1 && w.replace(/[^\p{L}]/gu, '').length > 2 ? `<span class="blank" aria-label="kata tersembunyi">${esc(w)}</span>` : esc(w))).join(' ');
+    const done = Memory.forRef(kv.ref);
+    const kids = Members.list();
+    $('#memoryBody').innerHTML = `
+      <p class="muted">Baca ayat ini bersama. Lalu coba ucapkan dengan kata yang hilang — siapa yang bisa?</p>
+      <p class="memory-verse">${shown}</p>
+      <p class="small muted">${esc(kv.ref)}${ui.chapter.source === 'sample' ? ' · parafrase contoh' : ''}</p>
+      <div class="memory-actions">
+        <button class="btn soft" type="button" data-action="memory-reveal">${ui.hideWords ? 'Tampilkan semua kata' : 'Sembunyikan beberapa kata'}</button>
+        <select id="memoryMember" aria-label="Siapa yang sudah hafal">${kids.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select>
+        <button class="btn primary" type="button" data-action="memory-done">Aku sudah hafal! ⭐</button>
+      </div>
+      <div class="badges">${done.map((m) => `<span class="badge">${avatar(Members.byId(m.memberId), true)}${esc(memberName(m.memberId))} hafal ⭐</span>`).join('')}</div>`;
+  }
+
+  /* ---------- Syukur ---------- */
+  function renderGratitude() {
+    const list = Gratitude.list().slice(0, 40);
+    $('#gratitudeList').innerHTML = list.length
+      ? list.map((g) => `<li class="sticky">${esc(g.text)}
+          <span class="who">${avatar(Members.byId(g.memberId), true)}${esc(memberName(g.memberId))} · ${esc(shortDate(g.date))}</span>
+          <button class="del" type="button" data-action="gratitude-delete" data-id="${esc(g.id)}" aria-label="Hapus catatan syukur">✕</button></li>`).join('')
+      : '<li class="empty-li">Papan masih kosong. Apa yang kalian syukuri hari ini?</li>';
+  }
+
+  /* ---------- Catatan & favorit ---------- */
+  function renderNotes() {
+    const p = Store.state.plan;
+    const key = `${p.book}:${p.chapter}`;
+    const filter = $('#noteFilter').value;
+    const notes = Notes.list(filter === 'chapter' ? key : null);
+    $('#noteList').innerHTML = notes.length
+      ? notes.map((n) => `<li class="item">
+          ${n.memberId ? avatar(Members.byId(n.memberId), true) : '<span class="avatar sm" style="background:#9aa7a4">K</span>'}
+          <div class="item-body"><span class="tag${n.scope === 'pribadi' ? ' coral' : ''}">${n.scope === 'pribadi' ? 'Pribadi' : 'Keluarga'}</span><span class="tag">${esc(n.ref)}</span>
+            <div>${esc(n.text).replace(/\n/g, '<br>')}</div>
+            <span class="item-meta">${esc(n.memberId ? memberName(n.memberId) : 'Keluarga')} · ${esc(shortDate(n.date))}</span></div>
+          <button class="del" type="button" data-action="note-delete" data-id="${esc(n.id)}" aria-label="Hapus catatan">✕</button></li>`).join('')
+      : `<li class="empty-li">${filter === 'chapter' ? 'Belum ada catatan untuk pasal ini.' : 'Belum ada catatan.'}</li>`;
+
+    const favs = Favorites.list().slice(0, 30);
+    $('#favoriteList').innerHTML = favs.length
+      ? favs.map((f) => `<li class="item"><span aria-hidden="true">★</span>
+          <div class="item-body"><strong>${esc(f.ref)}</strong><div class="small">${esc(f.text)}</div><span class="item-meta">${esc(shortDate(f.date))}</span></div>
+          <button class="del" type="button" data-action="fav-delete" data-id="${esc(f.id)}" aria-label="Hapus favorit">✕</button></li>`).join('')
+      : '<li class="empty-li">Belum ada ayat favorit.</li>';
+  }
+
+  /* ---------- Laporan mingguan ---------- */
+  function renderWeekly() {
+    const w = Reports.weekly();
+    const members = Members.list();
+    const maxCount = Math.max(1, ...members.map((m) => w.memberCounts[m.id] || 0));
+    $('#weeklyTitle').textContent = `7 hari terakhir · ${shortDate(w.start)} – ${shortDate(w.end)}`;
+    $('#weeklyBody').innerHTML = `
+      <div class="stat"><strong>${w.chapters}</strong><span>pasal selesai</span></div>
+      <div class="stat"><strong>${w.consistentDays}/7</strong><span>hari konsisten</span></div>
+      <div class="stat"><strong>${w.prayersDone}</strong><span>doa bersama</span></div>
+      <div class="stat"><strong>${w.gratitude}</strong><span>catatan syukur</span></div>
+      <div class="weekly-block"><h3>Anggota yang ikut membaca</h3><ul>
+        ${members.map((m) => {
+          const c = w.memberCounts[m.id] || 0;
+          return `<li class="member-row-stat">${avatar(m, true)}<span>${esc(m.name)}<span class="bar"><i style="width:${Math.round((c / maxCount) * 100)}%"></i></span></span><strong>${c}×</strong></li>`;
+        }).join('')}</ul></div>
+      <div class="weekly-block"><h3>Tema doa minggu ini</h3>
+        ${w.prayerThemes.length ? `<ul>${w.prayerThemes.map((t) => `<li><span class="tag coral">${esc(t)}</span></li>`).join('')}</ul>` : '<p class="small muted">Belum ada doa bersama minggu ini.</p>'}
+        <p class="small muted">${w.newRequests} pokok doa baru · ${w.answered} terjawab</p></div>
+      <div class="weekly-block" style="grid-column:1/-1"><h3>Ayat favorit minggu ini</h3>
+        ${w.favorites.length ? `<ul>${w.favorites.map((f) => `<li><strong>${esc(f.ref)}</strong> — <span class="small">${esc(f.text.slice(0, 140))}${f.text.length > 140 ? '…' : ''}</span></li>`).join('')}</ul>` : '<p class="small muted">Tandai ayat dengan ☆ di kartu bacaan.</p>'}</div>`;
+  }
+
+  /* ---------- Pengingat ---------- */
+  function renderReminder() {
+    const st = Store.state.settings;
+    $('#reminderTime').value = st.reminderTime;
+    $('#reminderBtn').textContent = st.reminderOn ? 'Matikan pengingat' : 'Aktifkan pengingat';
+    let msg;
+    if (!st.reminderOn) msg = 'Pengingat belum aktif.';
+    else if (isNative) msg = `Aktif: notifikasi Android setiap hari pukul ${st.reminderTime}.`;
+    else if (Reminders.permission() === 'granted') msg = `Aktif: notifikasi browser pukul ${st.reminderTime} (saat aplikasi terbuka di browser).`;
+    else msg = `Aktif sebagai pengingat di layar pukul ${st.reminderTime}. Notifikasi browser tidak diizinkan atau tidak didukung.`;
+    $('#reminderStatus').textContent = msg;
+  }
+
+  async function scheduleNative(on, time) {
+    if (!LocalNotif) return false;
+    try {
+      await LocalNotif.cancel({ notifications: [{ id: 1001 }] }).catch(() => {});
+      if (!on) return true;
+      const perm = await LocalNotif.requestPermissions();
+      if (perm.display !== 'granted') return false;
+      const [hour, minute] = time.split(':').map(Number);
+      await LocalNotif.schedule({
+        notifications: [{
+          id: 1001,
+          title: 'Waktunya baca Alkitab bersama',
+          body: 'Satu pasal hari ini menunggu keluarga. Yuk berkumpul!',
+          schedule: { on: { hour, minute }, allowWhileIdle: true }
+        }]
+      });
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function onReminderDue() {
+    const p = Store.state.plan;
+    const ref = `${L.bookBySlug(p.book).name} ${p.chapter}`;
+    if (isNative) return; // Android sudah menjadwalkan notifikasi sendiri
+    Reminders.notify('Waktunya baca Alkitab bersama', `Bacaan hari ini: ${ref}.`).then((ok) => {
+      if (!ok) toast(`⏰ Waktunya baca bersama: ${ref}`);
+    });
+  }
+
+  /* ---------- Dialog pengaturan ---------- */
+  function memberRowsHTML(rows) {
+    return rows.map((m, i) => `
+      <div class="member-row" data-id="${esc(m.id || '')}" data-color="${esc(m.color || '')}">
+        <span class="avatar" style="background:${esc(m.color || Members.COLORS[i % Members.COLORS.length])}">${esc(initials(m.name))}</span>
+        <input type="text" class="m-name" maxlength="30" value="${esc(m.name)}" aria-label="Nama anggota ${i + 1}">
+        <select class="m-role" aria-label="Peran anggota ${i + 1}">
+          <option value="dewasa"${m.role !== 'anak' ? ' selected' : ''}>Dewasa</option>
+          <option value="anak"${m.role === 'anak' ? ' selected' : ''}>Anak</option>
+        </select>
+      </div>`).join('');
+  }
+  function readRows() {
+    return [...document.querySelectorAll('#memberRows .member-row')].map((r) => ({
+      id: r.dataset.id,
+      color: r.dataset.color,
+      name: $('.m-name', r).value,
+      role: $('.m-role', r).value
+    }));
+  }
+  function openSettings() {
+    const s = Store.state;
+    $('#familyName').value = s.settings.familyName;
+    $('#memberCount').value = s.members.length;
+    $('#memberRows').innerHTML = memberRowsHTML(s.members);
+    $('#settingsBook').value = s.plan.book;
+    $('#settingsChapter').value = s.plan.chapter;
+    $('#settingsChapter').max = L.bookBySlug(s.plan.book).chapters;
+    const dlg = $('#settingsDialog');
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+  function applySettings() {
+    const rows = readRows().filter((r) => r.name.trim() || r.id);
+    Members.replaceAll(rows.length ? rows : [{ name: 'Anggota 1', role: 'dewasa' }]);
+    Store.update((s) => { s.settings.familyName = $('#familyName').value.trim(); });
+    const book = $('#settingsBook').value;
+    const max = L.bookBySlug(book).chapters;
+    const chap = Math.min(max, Math.max(1, parseInt($('#settingsChapter').value, 10) || 1));
+    const p = Store.state.plan;
+    if (book !== p.book || chap !== p.chapter) {
+      Plan.setBook(book, chap);
+      loadChapter();
+    }
+    renderAll();
+    toast('Pengaturan keluarga tersimpan.');
+  }
+
+  /* ---------- Render semua ---------- */
+  function renderAll() {
+    document.body.classList.toggle('kid', Store.state.settings.kidMode);
+    $('#kidToggle').checked = Store.state.settings.kidMode;
+    $('#footerAttribution').textContent = L.CONFIG.attribution;
+    renderHeader();
+    renderMembers();
+    renderProgress();
+    renderReading();
+    renderDevotion();
+    renderPrayer();
+    renderMemory();
+    renderGratitude();
+    renderNotes();
+    renderWeekly();
+    renderReminder();
+    if (!Store.persisted) toast('Penyimpanan perangkat tidak tersedia — data hanya bertahan selama halaman terbuka.');
+  }
+
+  /* ---------- Event ---------- */
+  function bindEvents() {
+    $('#kidToggle').addEventListener('change', (e) => {
+      Store.update((s) => { s.settings.kidMode = e.target.checked; });
+      buildDevotion();
+      renderAll();
+      toast(e.target.checked ? 'Mode anak aktif 🌈' : 'Mode anak dimatikan');
+    });
+
+    $('#bookSelect').addEventListener('change', (e) => {
+      const name = L.bookBySlug(e.target.value).name;
+      if (Store.state.plan.done && !confirm(`Bacaan hari ini sudah selesai. Mulai rencana baru dari ${name} 1?`)) {
+        e.target.value = Store.state.plan.book;
+        return;
+      }
+      Plan.setBook(e.target.value, 1);
+      loadChapter();
+      renderAll();
+      toast(`Rencana baca dimulai dari ${name} 1.`);
+    });
+
+    $('#markDone').addEventListener('click', () => {
+      if (Store.state.plan.done) {
+        Plan.undo();
+        toast('Tanda selesai dibatalkan.');
+      } else {
+        const ch = ui.chapter || {};
+        Plan.markDone({ book: Store.state.plan.book, bookName: L.bookBySlug(Store.state.plan.book).name, chapter: Store.state.plan.chapter, title: ch.title || (ui.devotion && ui.devotion.title), theme: ui.devotion && ui.devotion.theme });
+        toast(Members.readsOn().length ? 'Puji Tuhan! Bacaan hari ini selesai. 🎉' : 'Selesai! Jangan lupa tandai siapa saja yang ikut membaca.');
+      }
+      renderAll();
+    });
+
+    $('#listenBtn').addEventListener('click', () => {
+      const n = $('#audioNote');
+      n.hidden = !n.hidden;
+      $('#listenBtn').setAttribute('aria-expanded', String(!n.hidden));
+    });
+
+    $('#prayedBtn').addEventListener('click', () => {
+      if (Prayers.prayedToday()) {
+        Prayers.unlogToday();
+      } else {
+        Prayers.logPrayed(ui.devotion ? ui.devotion.theme : '', ui.devotion ? ui.devotion.ref : '');
+        toast('Amin. Doa bersama hari ini tercatat. 🙏');
+      }
+      renderPrayer();
+      renderWeekly();
+    });
+
+    $('#prayerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = $('#prayerInput').value.trim();
+      if (!v) return;
+      Prayers.add(v, $('#prayerMember').value);
+      $('#prayerInput').value = '';
+      renderPrayer();
+      renderWeekly();
+    });
+
+    $('#gratitudeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = $('#gratitudeInput').value.trim();
+      if (!v) return;
+      Gratitude.add(v, $('#gratitudeMember').value);
+      $('#gratitudeInput').value = '';
+      renderGratitude();
+      renderWeekly();
+    });
+
+    $('#noteForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = $('#noteInput').value.trim();
+      if (!v) return;
+      const p = Store.state.plan;
+      Notes.add({ book: p.book, chapter: p.chapter, ref: `${L.bookBySlug(p.book).name} ${p.chapter}`, scope: $('#noteScope').value, memberId: $('#noteMember').value, text: v });
+      $('#noteInput').value = '';
+      renderNotes();
+      toast('Catatan tersimpan.');
+    });
+    $('#noteFilter').addEventListener('change', renderNotes);
+
+    $('#reminderTime').addEventListener('change', async (e) => {
+      Store.update((s) => { s.settings.reminderTime = e.target.value || '19:00'; s.settings.lastReminder = ''; });
+      if (Store.state.settings.reminderOn && isNative) await scheduleNative(true, Store.state.settings.reminderTime);
+      renderReminder();
+    });
+
+    // Izin notifikasi HANYA diminta di sini, setelah pengguna menekan tombol.
+    $('#reminderBtn').addEventListener('click', async () => {
+      const st = Store.state.settings;
+      if (st.reminderOn) {
+        Store.update((s) => { s.settings.reminderOn = false; });
+        if (isNative) await scheduleNative(false);
+        toast('Pengingat dimatikan.');
+      } else {
+        if (isNative) {
+          const ok = await scheduleNative(true, st.reminderTime);
+          if (!ok) toast('Izin notifikasi Android belum diberikan.');
+        } else {
+          const perm = await Reminders.request();
+          if (perm !== 'granted') toast('Notifikasi tidak diizinkan; pengingat tampil di layar saat aplikasi terbuka.');
+        }
+        const now = new Date();
+        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        // Jika jam pengingat hari ini sudah lewat, mulai besok (jangan langsung berbunyi).
+        Store.update((s) => { s.settings.reminderOn = true; s.settings.lastReminder = hhmm >= s.settings.reminderTime ? dateKey() : ''; });
+        toast(`Pengingat aktif pukul ${st.reminderTime}.`);
+      }
+      renderReminder();
+    });
+
+    $('#openSettings').addEventListener('click', openSettings);
+    $('#memberCount').addEventListener('input', (e) => {
+      const n = Math.min(12, Math.max(1, parseInt(e.target.value, 10) || 1));
+      const rows = readRows();
+      while (rows.length < n) rows.push({ id: '', color: Members.COLORS[rows.length % Members.COLORS.length], name: `Anggota ${rows.length + 1}`, role: 'anak' });
+      rows.length = n;
+      $('#memberRows').innerHTML = memberRowsHTML(rows);
+    });
+    $('#memberRows').addEventListener('input', (e) => {
+      if (!e.target.classList.contains('m-name')) return;
+      const row = e.target.closest('.member-row');
+      $('.avatar', row).textContent = initials(e.target.value);
+    });
+    $('#settingsBook').addEventListener('change', (e) => {
+      $('#settingsChapter').max = L.bookBySlug(e.target.value).chapters;
+      $('#settingsChapter').value = 1;
+    });
+    $('#settingsDialog').addEventListener('close', (e) => {
+      if (e.target.returnValue === 'save') applySettings();
+    });
+
+    document.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-action]');
+      if (!t) return;
+      const id = t.dataset.id;
+      switch (t.dataset.action) {
+        case 'open-settings':
+          openSettings();
+          break;
+        case 'toggle-read':
+          Members.toggleRead(id);
+          renderMembers();
+          renderHeader();
+          renderWeekly();
+          break;
+        case 'fav': {
+          const ch = ui.chapter;
+          const v = ch.verses.find((x) => x.num === t.dataset.verse);
+          if (!v) break;
+          Favorites.toggle({ book: ch.book, bookName: ch.bookName, chapter: ch.chapter, verse: v.num, text: v.text });
+          renderReading();
+          renderNotes();
+          renderWeekly();
+          break;
+        }
+        case 'prayer-answered':
+          Prayers.toggleAnswered(id);
+          renderPrayer();
+          renderWeekly();
+          break;
+        case 'prayer-delete':
+          if (confirm('Hapus pokok doa ini?')) { Prayers.remove(id); renderPrayer(); renderWeekly(); }
+          break;
+        case 'gratitude-delete':
+          if (confirm('Hapus catatan syukur ini?')) { Gratitude.remove(id); renderGratitude(); renderWeekly(); }
+          break;
+        case 'note-delete':
+          if (confirm('Hapus catatan ini?')) { Notes.remove(id); renderNotes(); }
+          break;
+        case 'fav-delete':
+          Favorites.remove(id);
+          renderReading();
+          renderNotes();
+          renderWeekly();
+          break;
+        case 'memory-reveal':
+          ui.hideWords = !ui.hideWords;
+          renderMemory();
+          break;
+        case 'memory-done': {
+          const m = $('#memoryMember').value;
+          Memory.add(ui.devotion.keyVerse.ref, m);
+          renderMemory();
+          toast(`Hebat, ${memberName(m)}! ⭐`);
+          break;
+        }
+        case 'export': {
+          const blob = new Blob([Store.exportJSON()], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `keluarga-bertumbuh-${dateKey()}.json`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          break;
+        }
+        case 'reset':
+          if (confirm('Hapus SEMUA data keluarga (anggota, progres, doa, syukur, catatan)? Tindakan ini tidak dapat dibatalkan.')) {
+            Store.reset();
+            $('#settingsDialog').close('cancel');
+            Plan.ensureToday(L.BOOKS);
+            fillBookSelects();
+            loadChapter();
+            renderAll();
+            toast('Semua data telah dihapus.');
+          }
+          break;
+        default:
+      }
+    });
+  }
+
+  function registerSW() {
+    if (isNative || !('serviceWorker' in navigator)) return;
+    if (!/^https?:$/.test(location.protocol) || window.self !== window.top) return;
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  /* ---------- Mulai ---------- */
+  async function init() {
+    Store.load();
+    Plan.ensureToday(L.BOOKS);
+    fillBookSelects();
+    bindEvents();
+    renderAll();
+    ui.api = await L.getStatus();
+    await loadChapter();
+    Reminders.start(onReminderDue);
+    registerSW();
+    // Saat aplikasi dibiarkan terbuka melewati tengah malam
+    setInterval(() => {
+      if (Plan.ensureToday(L.BOOKS)) {
+        loadChapter();
+        renderAll();
+      }
+    }, 60000);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

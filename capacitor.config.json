@@ -1,0 +1,18 @@
+{
+  "appId": "org.gpibeirene.keluargabertumbuh",
+  "appName": "Keluarga Bertumbuh",
+  "webDir": "www",
+  "server": {
+    "url": "https://gpib-eirene.org/keluarga-bertumbuh/",
+    "errorPath": "offline.html",
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#1f7a74"
+    }
+  }
+}

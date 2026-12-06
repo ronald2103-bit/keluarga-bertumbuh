@@ -1,0 +1,103 @@
+# Keluarga Bertumbuh
+
+Aplikasi baca Alkitab dan doa bersama untuk keluarga: satu pasal per hari, renungan dan pertanyaan diskusi, doa bersama yang mengikuti tema bacaan, pokok doa, papan syukur, catatan dan ayat favorit, mode anak dengan tantangan hafalan, pengingat, serta laporan mingguan.
+
+- **Web:** `https://gpib-eirene.org/keluarga-bertumbuh/`
+- **Android:** APK dibuat otomatis oleh GitHub Actions (Capacitor). Aplikasi Android memuat versi web di atas, jadi perubahan fitur cukup diunggah ke hosting tanpa membuat APK baru.
+
+Tanpa framework dan tanpa dependensi di browser. Data keluarga tersimpan di perangkat masing-masing (localStorage).
+
+## Isi folder
+
+| Path | Fungsi |
+|---|---|
+| `www/index.html` | Struktur halaman |
+| `www/styles.css` | Tampilan (teal, krem, coral; mode anak; responsif) |
+| `www/app.js` | Tampilan & interaksi |
+| `www/lai-api.js` | Integrasi Bible API LAI lewat proxy + data contoh pratinjau |
+| `www/family-features.js` | Penyimpanan, rencana baca, anggota, renungan/doa per tema, syukur, catatan, laporan, pengingat |
+| `www/api/lai.php` | **Proxy Bible API LAI di hosting** — satu-satunya tempat API key dipakai |
+| `www/.htaccess`, `www/api/.htaccess` | Pengamanan folder (tanpa daftar file; hanya `api/lai.php` yang boleh dijalankan) |
+| `www/manifest.webmanifest`, `www/sw.js`, `www/icons/` | PWA: bisa di-install dari browser, terbuka saat offline, notifikasi pengingat |
+| `www/offline.html` | Halaman Android saat belum ada internet |
+| `server.js`, `.env.example` | Server lokal untuk mencoba di komputer (meniru `api/lai.php`) |
+| `keluarga-bertumbuh-config.example.php` | Contoh file konfigurasi API key untuk hosting |
+| `package.json`, `capacitor.config.json`, `assets/` | Konfigurasi & ikon aplikasi Android |
+| `.github/workflows/android.yml` | GitHub membuat APK otomatis |
+| `.github/workflows/deploy-hosting.yml` | GitHub mengunggah `www/` ke hosting lewat FTPS |
+
+## 1. Menjalankan di komputer
+
+Perlu Node.js 18 atau lebih baru.
+
+```
+cp .env.example .env      # lalu isi LAI_API_KEY bila sudah ada
+npm start
+```
+
+Buka `http://localhost:3000`. Tanpa API key, aplikasi tetap lengkap dalam **mode pratinjau**: teks pasal memakai parafrase contoh (pasal 1 Kejadian, Mazmur, Markus, Yohanes, Roma), dan semua tombol tetap berfungsi.
+
+Alternatif dengan PHP: `cd www && LAI_API_KEY=... php -S localhost:8000`.
+
+## 2. Versi web: gpib-eirene.org/keluarga-bertumbuh
+
+**Cara manual (cPanel):** File Manager → `public_html` → buat folder `keluarga-bertumbuh` → unggah seluruh isi `www/` (termasuk `.htaccess`, folder `api` dan `icons`). WordPress tidak terganggu karena folder yang benar-benar ada dilayani langsung oleh server.
+
+**Cara otomatis (GitHub → FTPS):** di repo GitHub buka *Settings → Secrets and variables → Actions*, isi `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` (sebaiknya akun FTP khusus yang hanya bisa mengakses folder ini) dan opsional `FTP_DIR` (bawaan `/public_html/keluarga-bertumbuh/`). Setiap perubahan di `www/` terunggah otomatis.
+
+Setelah mengubah file di `www/`, naikkan `VERSION` di `www/sw.js` (misalnya `kb-v2`) agar perangkat pengguna mengambil versi terbaru.
+
+## 3. Memasukkan API key LAI
+
+API key **hanya** disimpan di server. Browser dan APK memanggil `api/lai.php`, lalu server meneruskan permintaan ke
+`https://bible-api.alkitab.or.id/bible-api/api/v1/bible/{versi}/{kitab}/{pasal}` dengan header `Authorization: Bearer <key>`.
+
+**Di hosting (disarankan):**
+1. Salin `keluarga-bertumbuh-config.example.php` menjadi `keluarga-bertumbuh-config.php`.
+2. Isi `LAI_API_KEY` (dan `LAI_BIBLE_VERSION` = `tb` atau `tb2` sesuai lisensi).
+3. Unggah ke folder akun **di luar** `public_html`, sejajar dengannya: `/home/<akun>/keluarga-bertumbuh-config.php`.
+4. Buka `https://gpib-eirene.org/keluarga-bertumbuh/api/lai.php?action=status` — harus tampil `"configured":true`. Key tidak pernah ikut ditampilkan.
+
+Bila hosting mendukung environment variable, `LAI_API_KEY` juga bisa diisi di sana. Lokasi file lain bisa ditunjuk dengan environment variable `KB_CONFIG_FILE`.
+
+**Di komputer:** isi `LAI_API_KEY` di file `.env` (sudah ada di `.gitignore`).
+
+Format respons API dibaca secara toleran oleh `normalize()` di `www/lai-api.js`. Bila format resmi LAI berbeda, sesuaikan fungsi itu; slug nama kitab bisa diubah di daftar `BOOKS`.
+
+## 4. Catatan keamanan
+
+- Jangan pernah menulis API key di `www/` (HTML/CSS/JS) atau di repo GitHub. Semua yang ada di `www/` bisa dibaca siapa pun, dan APK bisa dibongkar.
+- `keluarga-bertumbuh-config.php` dan `.env` tidak boleh di-commit dan tidak boleh berada di dalam `public_html`.
+- `api/lai.php` hanya menerima GET dengan parameter yang divalidasi ketat (versi dari daftar izin, slug kitab, nomor pasal), tidak mengirim header CORS (hanya halaman di domain sendiri yang bisa memakainya), dan tidak meneruskan pesan error mentah yang bisa memuat key.
+- `.htaccess` memblokir semua file PHP/script lain di folder aplikasi, sesuai pengalaman situs pernah disisipi file peretas.
+- Bila key pernah bocor, minta LAI mencabut dan menerbitkan key baru, lalu ganti di file konfigurasi.
+
+## 5. Hak cipta teks Alkitab
+
+- Teks Alkitab Terjemahan Baru (TB/TB2) adalah hak cipta Lembaga Alkitab Indonesia (LAI). Penggunaan teks dalam aplikasi ini **mengikuti kebijakan dan lisensi LAI**; gunakan Bible API LAI hanya setelah memperoleh akses dan lisensi yang sesuai.
+- Repo ini **tidak** berisi teks TB/TB2. Data contoh di `lai-api.js` adalah parafrase ringkas buatan sendiri, diberi label jelas di aplikasi, dan hanya untuk pratinjau.
+- Atribusi tampil di bawah teks dan di footer; sesuaikan kalimatnya (`LAI_CONFIG.attribution` di `lai-api.js`) dengan ketentuan tertulis dari LAI.
+- Teks dari API tidak disimpan oleh service worker. `api/lai.php` menyimpan cache sementara 1 jam di server untuk mengurangi beban; hapus bagian cache bila lisensi tidak mengizinkannya.
+- Fitur audio menunggu sumber audio resmi; aplikasi tidak memakai rekaman berhak cipta tanpa izin.
+
+## 6. Aplikasi Android
+
+Setiap perubahan pengaturan Android di branch `main` (atau *Actions → Build APK Android → Run workflow*) membuat APK. Unduh di **Actions → Build APK Android → (proses terbaru) → Artifacts → keluarga-bertumbuh-apk**, lalu pasang di HP (izinkan "instal dari sumber tidak dikenal").
+
+- ID aplikasi: `org.gpibeirene.keluargabertumbuh`, nama: **Keluarga Bertumbuh**.
+- Pengingat di Android memakai notifikasi lokal harian (`@capacitor/local-notifications`), izin diminta hanya setelah pengguna menekan "Aktifkan pengingat".
+- Untuk APK bertanda tangan dan Release otomatis, isi secrets `ANDROID_KEYSTORE_BASE64` dan `ANDROID_KEYSTORE_PASSWORD` (alias kunci: `keluargabertumbuh`). Untuk Google Play diperlukan AAB bertanda tangan dan akun Play Console.
+
+Build di komputer sendiri (perlu Node.js dan Android Studio):
+```
+npm install
+npx cap add android
+npx cap sync android
+npx cap open android
+```
+
+## 7. Migrasi ke database (Firebase / Supabase)
+
+Semua data ada di satu objek `Store.state` (`family-features.js`) dengan koleksi yang sudah terpisah:
+`members`, `history`, `memberReads`, `prayers`, `prayerLog`, `gratitude`, `notes`, `favorites`, `memory`, `settings`, `plan`.
+Setiap item punya `id` dan `date`, sehingga bisa langsung dipetakan menjadi tabel/koleksi dengan kolom tambahan `family_id`. Ganti `Store.adapter` dengan adapter baru yang punya method `read`, `write`, `remove` (misalnya memanggil Supabase), tanpa mengubah tampilan. Tombol "Unduh cadangan data" di footer mengekspor JSON yang sama untuk impor awal.

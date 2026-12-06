@@ -1,0 +1,82 @@
+# Membuat APK Android "Keluarga Bertumbuh" secara otomatis.
+# - Isi aplikasi dimuat dari gpib-eirene.org/keluarga-bertumbuh, jadi perubahan tampilan/fitur web
+#   TIDAK perlu APK baru.
+# - APK baru dibuat saat pengaturan Android berubah, atau dijalankan manual
+#   (Actions > Build APK Android > Run workflow).
+# - Jika secrets ANDROID_KEYSTORE_BASE64 dan ANDROID_KEYSTORE_PASSWORD terisi, APK ditandatangani
+#   dan diterbitkan sebagai Release.
+name: Build APK Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['package.json', 'capacitor.config.json', 'assets/**', 'www/offline.html', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Pasang dependensi
+        run: npm install
+      - name: Siapkan proyek Android
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Ikon dan layar pembuka
+        continue-on-error: true
+        run: |
+          npm install --no-save sharp @capacitor/assets@^3
+          node assets/make-icons.cjs
+          npx capacitor-assets generate --android --iconBackgroundColor '#1f7a74' --splashBackgroundColor '#fbf6ee'
+      - name: Izin notifikasi pengingat (Android 13+) dan alarm tepat waktu
+        run: |
+          sed -i 's#</manifest>#  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+      - name: Nomor versi otomatis
+        run: |
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+      - name: Build APK
+        working-directory: android
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kb.keystore"
+            ./gradlew assembleRelease --no-daemon \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/kb.keystore" \
+              -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+              -Pandroid.injected.signing.key.alias=keluargabertumbuh \
+              -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+            cp app/build/outputs/apk/release/app-release.apk ../keluarga-bertumbuh.apk
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secrets kunci belum diisi: APK debug dibuat, tanpa Release."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../keluarga-bertumbuh.apk
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keluarga-bertumbuh-apk
+          path: keluarga-bertumbuh.apk
+      - name: Terbitkan Release
+        if: env.SIGNED == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Keluarga Bertumbuh 1.0.${{ github.run_number }}
+          body: Pembaruan aplikasi Keluarga Bertumbuh. Unduh keluarga-bertumbuh.apk lalu instal di atas versi lama; data keluarga tetap tersimpan.
+          files: keluarga-bertumbuh.apk
+          make_latest: true

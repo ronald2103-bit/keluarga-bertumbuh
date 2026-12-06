@@ -1,0 +1,27 @@
+# Folder /keluarga-bertumbuh: file statis + satu proxy PHP (api/lai.php).
+# Pengamanan tambahan karena situs utama memakai WordPress.
+Options -Indexes
+DirectoryIndex index.html
+
+# Tolak eksekusi file PHP/script di folder ini, kecuali api/lai.php (diatur di api/.htaccess).
+<FilesMatch "\.(php|php\d|phtml|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>
+
+# Jangan pernah sajikan file rahasia bila tidak sengaja terunggah.
+<FilesMatch "(^\.env|config\.php|\.json\.bak|\.log)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  <FilesMatch "(index\.html|sw\.js|manifest\.webmanifest|\.js|\.css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

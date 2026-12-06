@@ -1,0 +1,10 @@
+node_modules/
+android/
+*.apk
+*.aab
+*.keystore
+*.jks
+.env
+keluarga-bertumbuh-config.php
+assets/*.png
+.DS_Store

@@ -1,0 +1,8 @@
+# Hanya lai.php yang boleh dijalankan di folder api/.
+Options -Indexes
+<FilesMatch "\.(php|php\d|phtml|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>
+<Files "lai.php">
+  Require all granted
+</Files>

@@ -1,0 +1,33 @@
+# Mengunggah isi folder www ke hosting gpib-eirene.org/keluarga-bertumbuh lewat FTPS.
+# Jalan hanya jika secrets FTP_SERVER, FTP_USERNAME, FTP_PASSWORD sudah diisi
+# di GitHub: Settings > Secrets and variables > Actions.
+# API key LAI TIDAK diunggah dari sini: simpan di file konfigurasi di luar public_html (lihat README).
+name: Deploy ke gpib-eirene.org
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['www/**']
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cek secrets FTP
+        id: cek
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+        run: |
+          if [ -z "$FTP_SERVER" ]; then echo "Secrets FTP belum diisi, deploy dilewati."; echo "ok=false" >> $GITHUB_OUTPUT; else echo "ok=true" >> $GITHUB_OUTPUT; fi
+      - name: Upload via FTPS
+        if: steps.cek.outputs.ok == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./www/
+          server-dir: ${{ secrets.FTP_DIR || '/public_html/keluarga-bertumbuh/' }}
