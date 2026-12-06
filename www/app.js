@@ -130,31 +130,15 @@
   function renderBanner() {
     const el = $('#apiBanner');
     const a = ui.api;
-    el.className = 'banner show';
-    if (ui.chapter && ui.chapter.provider === 'offline') {
-      el.classList.add('ok');
-      el.innerHTML = 'Teks Alkitab dibaca dari <strong>penyimpanan offline</strong> perangkat ini — tidak perlu internet.';
-      return;
-    }
-    if (a.reachable && a.configured && ui.chapter && ui.chapter.source === 'api') {
-      el.classList.add('ok');
-      el.innerHTML = ui.chapter.provider === 'offline'
-        ? 'Teks Alkitab dibaca dari <strong>penyimpanan offline</strong> perangkat ini — tidak perlu internet.'
-        : a.provider === 'youversion'
-        ? `Teks Alkitab ${esc((a.version || 'TB').toUpperCase())} dimuat melalui <strong>YouVersion Platform</strong>.`
-        : `Terhubung ke <strong>Bible API LAI</strong> (${esc((a.version || 'tb').toUpperCase())}).`;
-    } else if (a.provider === 'youversion') {
-      el.classList.add('warn');
-      el.innerHTML = `Teks dari YouVersion belum bisa dimuat${ui.chapter && ui.chapter.error ? `: <em>${esc(ui.chapter.error)}</em>` : ''}. Menampilkan data contoh bila tersedia.`;
-    } else if (a.reachable && a.configured) {
-      el.classList.add('warn');
-      el.innerHTML = `API key LAI sudah diatur, tetapi pasal ini gagal dimuat${ui.chapter && ui.chapter.error ? `: <em>${esc(ui.chapter.error)}</em>` : ''}. Menampilkan data contoh bila tersedia.`;
-    } else if (a.reachable) {
-      el.classList.add('warn');
-      el.innerHTML = '<strong>Mode pratinjau.</strong> Sumber teks Alkitab belum diatur (app key YouVersion di <code>config.js</code> atau API key LAI di server), jadi teks pasal memakai parafrase contoh, bukan teks TB.';
-    } else {
-      el.classList.add('warn');
-      el.innerHTML = '<strong>Mode pratinjau.</strong> Proxy Bible API belum berjalan (<code>api/lai.php</code> tidak terjangkau). Semua fitur tetap bisa dicoba dengan data contoh.';
+    el.className = 'banner';
+    const ch = ui.chapter;
+    if (ch && ch.provider === 'offline') {
+      el.className = 'banner show ok';
+      el.innerHTML = 'Teks Alkitab dibaca dari penyimpanan perangkat ini — tidak perlu internet.';
+    } else if (ch && ch.error && a.configured) {
+      // Hanya muncul bila sumber teks sudah diatur pengelola tetapi gagal dimuat.
+      el.className = 'banner show warn';
+      el.innerHTML = `Teks Alkitab online belum bisa dimuat (${esc(ch.error)}). Silakan baca dari Alkitab Anda.`;
     }
   }
 
@@ -215,18 +199,14 @@
     const d = ui.devotion;
     $('#readingSub').textContent = `${ch.title || d.title} · Tema: ${d.themeLabel} · Pasal ${p.chapter} dari ${book.chapters}`;
 
-    if (ch.source === 'sample') {
-      note.hidden = false;
-      note.innerHTML = '<strong>Teks contoh untuk pratinjau.</strong> Isi di bawah adalah parafrase ringkas, <em>bukan</em> teks Alkitab Terjemahan Baru. Teks resmi tampil setelah API key LAI diatur.';
-    } else if (ch.source === 'none') {
-      note.hidden = false;
-      note.innerHTML = '<strong>Teks pasal belum dapat ditampilkan.</strong> Data contoh hanya tersedia untuk pasal 1 dari Kejadian, Mazmur, Markus, Yohanes, dan Roma. Bacalah dari Alkitab cetak atau aplikasi resmi LAI; renungan dan doa di bawah tetap bisa dipakai.';
-    } else {
-      note.hidden = true;
-    }
+    note.hidden = true;
 
     if (!ch.verses.length) {
-      scr.innerHTML = `<p class="empty">Buka Alkitab keluarga pada ${esc(book.name)} ${p.chapter}, bacalah bersama, lalu tandai selesai.</p>`;
+      scr.innerHTML = `<div class="read-prompt">
+          <p class="read-ref">${esc(book.name)} ${p.chapter}</p>
+          <p>Bacalah pasal ini bersama dari Alkitab Terjemahan Baru (TB) — lewat tombol di bawah untuk membuka aplikasi Alkitab di HP, atau dari Alkitab keluarga.</p>
+          <p class="muted small">Setelah membaca, kembali ke sini untuk renungan, diskusi, dan doa bersama.</p>
+        </div>`;
     } else {
       const keyNum = d.keyVerse && d.keyVerse.num;
       scr.innerHTML = ch.verses.map((v) => {
@@ -236,9 +216,9 @@
           <span class="vnum">${esc(v.num)}</span><span class="vtext">${esc(v.text)}</span></p>`;
       }).join('');
     }
-    $('#attribution').textContent = ch.source === 'api'
-      ? ch.attribution || L.CONFIG.attribution
-      : 'Parafrase contoh dibuat khusus untuk pratinjau aplikasi. Teks Alkitab resmi akan ditampilkan melalui Bible API LAI sesuai lisensi.';
+    $('#attribution').textContent = ch.source === 'api' ? ch.attribution || L.CONFIG.attribution : '';
+    $('#attribution').hidden = ch.source !== 'api';
+    $('#tbNote').hidden = !ch.verses.length;
 
     $('#openAlkitabLabel').textContent = `Baca ${book.name} ${p.chapter} (TB) di aplikasi Alkitab`;
     const btn = $('#markDone');
@@ -288,9 +268,10 @@
     $('#devotionTitle').textContent = Store.state.settings.kidMode ? `Cerita hari ini: ${d.title}` : `Renungan: ${d.title}`;
     $('#themePill').textContent = `Tema hari ini: ${d.themeLabel}`;
     $('#devotionSummary').textContent = d.summary;
-    $('#keyVerse').innerHTML = d.keyVerse
-      ? `${esc(d.keyVerse.text)}<cite>Ayat utama · ${esc(d.keyVerse.ref)}${ui.chapter.source === 'sample' ? ' (parafrase contoh)' : ''}</cite>`
-      : `<span class="empty">Ayat utama akan tampil setelah teks pasal dimuat.</span><cite>${esc(d.ref)}</cite>`;
+    const kv = d.keyVerse;
+    $('#keyVerse').innerHTML = kv && kv.text
+      ? `${esc(kv.text)}<cite>Ayat utama · ${esc(kv.ref)}</cite>`
+      : `Cari dan baca bersama ayat utama hari ini di Alkitab Anda.<cite>Ayat utama · ${esc(kv ? kv.ref : d.ref)}</cite>`;
     $('#questionList').innerHTML = d.questions.map((q) => `<li>${esc(q)}</li>`).join('');
   }
 
@@ -327,18 +308,31 @@
     card.hidden = !kid;
     if (!kid || !ui.devotion) return;
     const kv = ui.devotion.keyVerse;
-    if (!kv) {
-      $('#memoryBody').innerHTML = '<p class="muted">Tantangan hafalan muncul setelah teks pasal dimuat.</p>';
+    const kids = Members.list();
+    if (!kv || !kv.text) {
+      const ref = kv ? kv.ref : ui.devotion.ref;
+      const doneRef = Memory.forRef(ref);
+      $('#memoryBody').innerHTML = `
+        <p class="memory-verse">${esc(ref)}</p>
+        <ol class="questions">
+          <li>Cari ayat ini di Alkitab (TB).</li>
+          <li>Baca keras-keras bersama tiga kali.</li>
+          <li>Tutup Alkitab, lalu coba ucapkan tanpa melihat. Siapa yang bisa?</li>
+        </ol>
+        <div class="memory-actions">
+          <select id="memoryMember" aria-label="Siapa yang sudah hafal">${kids.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select>
+          <button class="btn primary" type="button" data-action="memory-done">Aku sudah hafal! ⭐</button>
+        </div>
+        <div class="badges">${doneRef.map((m) => `<span class="badge">${avatar(Members.byId(m.memberId), true)}${esc(memberName(m.memberId))} hafal ⭐</span>`).join('')}</div>`;
       return;
     }
     const words = kv.text.split(/\s+/);
     const shown = words.map((w, i) => (ui.hideWords && i % 3 === 1 && w.replace(/[^\p{L}]/gu, '').length > 2 ? `<span class="blank" aria-label="kata tersembunyi">${esc(w)}</span>` : esc(w))).join(' ');
     const done = Memory.forRef(kv.ref);
-    const kids = Members.list();
     $('#memoryBody').innerHTML = `
       <p class="muted">Baca ayat ini bersama. Lalu coba ucapkan dengan kata yang hilang — siapa yang bisa?</p>
       <p class="memory-verse">${shown}</p>
-      <p class="small muted">${esc(kv.ref)}${ui.chapter.source === 'sample' ? ' · parafrase contoh' : ''}</p>
+      <p class="small muted">${esc(kv.ref)}</p>
       <div class="memory-actions">
         <button class="btn soft" type="button" data-action="memory-reveal">${ui.hideWords ? 'Tampilkan semua kata' : 'Sembunyikan beberapa kata'}</button>
         <select id="memoryMember" aria-label="Siapa yang sudah hafal">${kids.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select>
@@ -769,7 +763,7 @@
           break;
         case 'memory-done': {
           const m = $('#memoryMember').value;
-          Memory.add(ui.devotion.keyVerse.ref, m);
+          Memory.add(ui.devotion.keyVerse ? ui.devotion.keyVerse.ref : ui.devotion.ref, m);
           renderMemory();
           toast(`Hebat, ${memberName(m)}! ⭐`);
           break;

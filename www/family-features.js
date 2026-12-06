@@ -386,7 +386,9 @@
       const fill = (s) => s.replace(/\{ref\}/g, ref);
 
       let keyVerse = null;
-      if (ch.verses.length) {
+      if (!ch.verses.length && ch.keyRef) {
+        keyVerse = { num: ch.keyRef, text: '' }; // hanya referensi; teks dibaca di Alkitab
+      } else if (ch.verses.length) {
         keyVerse = ch.keyRef ? ch.verses.find((v) => v.num === ch.keyRef) : null;
         if (!keyVerse) {
           keyVerse = ch.verses

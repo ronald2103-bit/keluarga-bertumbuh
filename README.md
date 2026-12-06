@@ -35,7 +35,7 @@ cp .env.example .env      # lalu isi LAI_API_KEY bila sudah ada
 npm start
 ```
 
-Buka `http://localhost:3000`. Tanpa API key, aplikasi tetap lengkap dalam **mode pratinjau**: teks pasal memakai parafrase contoh (pasal 1 Kejadian, Mazmur, Markus, Yohanes, Roma), dan semua tombol tetap berfungsi.
+Buka `http://localhost:3000`. Tanpa sumber teks online, kartu bacaan mengarahkan jemaat membaca TB di aplikasi Alkitab atau Alkitab cetak; renungan, doa, dan semua fitur lain tetap berjalan.
 
 Alternatif dengan PHP: `cd www && LAI_API_KEY=... php -S localhost:8000`.
 
@@ -73,7 +73,7 @@ Yohanes 1:3 teks ayat
 ```
 atau JSON: `[{"book":"Yohanes","chapter":1,"verse":1,"text":"..."}]`, `{"Yohanes":{"1":{"1":"..."}}}`, atau `{"Yohanes":[["ayat 1","ayat 2"]]}`.
 
-Urutan sumber teks: offline di perangkat → YouVersion → Bible API LAI → parafrase contoh.
+Urutan sumber teks: offline di perangkat → YouVersion → Bible API LAI → tanpa teks (arahkan ke Alkitab TB).
 
 ## 3a. Sumber teks TB gratis: YouVersion Platform (disarankan)
 
@@ -84,7 +84,7 @@ YouVersion Platform gratis untuk pelayanan non-komersial (aplikasi ini dibagikan
 3. Biarkan `youversionBibleId: null`: aplikasi otomatis mencari versi "TB" berbahasa Indonesia yang diizinkan untuk app key Anda. Bila TB tidak muncul, banner di aplikasi menampilkan versi Indonesia yang tersedia; TB baru bisa dipakai bila LAI mengizinkannya di YouVersion Platform.
 4. Unggah ulang `config.js` ke hosting.
 
-Urutan sumber teks: YouVersion (bila app key diisi) → Bible API LAI lewat `api/lai.php` (bila key LAI diatur) → parafrase contoh pratinjau. Atribusi hak cipta diambil dari data versi YouVersion dan tampil di bawah bacaan.
+Urutan sumber teks: YouVersion (bila app key diisi) → Bible API LAI lewat `api/lai.php` (bila key LAI diatur) → tanpa teks: jemaat diarahkan membaca TB di aplikasi Alkitab atau Alkitab cetak. Atribusi hak cipta diambil dari data versi YouVersion dan tampil di bawah bacaan.
 
 ## 3. Memasukkan API key LAI
 
@@ -114,7 +114,7 @@ Format respons API dibaca secara toleran oleh `normalize()` di `www/lai-api.js`.
 ## 5. Hak cipta teks Alkitab
 
 - Teks Alkitab Terjemahan Baru (TB/TB2) adalah hak cipta Lembaga Alkitab Indonesia (LAI). Penggunaan teks dalam aplikasi ini **mengikuti kebijakan dan lisensi LAI**; gunakan Bible API LAI hanya setelah memperoleh akses dan lisensi yang sesuai.
-- Repo ini **tidak** berisi teks TB/TB2. Data contoh di `lai-api.js` adalah parafrase ringkas buatan sendiri, diberi label jelas di aplikasi, dan hanya untuk pratinjau.
+- Repo ini **tidak** berisi teks TB/TB2. `lai-api.js` hanya berisi judul, tema, ringkasan, dan referensi ayat utama buatan sendiri untuk renungan — tanpa teks Alkitab.
 - Atribusi tampil di bawah teks dan di footer; sesuaikan kalimatnya (`LAI_CONFIG.attribution` di `lai-api.js`) dengan ketentuan tertulis dari LAI.
 - Teks dari API tidak disimpan oleh service worker. `api/lai.php` menyimpan cache sementara 1 jam di server untuk mengurangi beban; hapus bagian cache bila lisensi tidak mengizinkannya.
 - Fitur audio menunggu sumber audio resmi; aplikasi tidak memakai rekaman berhak cipta tanpa izin.

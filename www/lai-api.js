@@ -10,8 +10,8 @@
    PENTING (hak cipta):
    - Teks Alkitab TB/TB2 adalah milik Lembaga Alkitab Indonesia (LAI)
      dan TIDAK disalin ke source code ini.
-   - Data contoh di bawah (SAMPLE) adalah PARAFRASE RINGKAS buatan
-     sendiri, hanya untuk pratinjau tampilan. Bukan teks TB/TB2.
+   - SAMPLE di bawah hanya berisi judul, tema, ringkasan & ayat utama
+     (referensi) buatan sendiri untuk renungan. Tidak berisi teks Alkitab.
    ============================================================= */
 (function (global) {
   'use strict';
@@ -57,7 +57,7 @@
     abbreviation: USER_CONFIG.youversionAbbreviation || 'TB'
   };
 
-  /* ---------- Data contoh pratinjau (parafrase sendiri, BUKAN teks TB) ---------- */
+  /* ---------- Bahan renungan bawaan (tulisan sendiri; tidak berisi teks Alkitab) ---------- */
   const SAMPLE = {
     'kejadian:1': {
       title: 'Allah menciptakan segala sesuatu',
@@ -67,16 +67,7 @@
         'Kejadian 1 menceritakan Allah yang menciptakan dunia dengan teratur dan menyatakan semuanya baik. ' +
         'Puncaknya, manusia dijadikan menurut gambar Allah dan dipercaya merawat bumi.',
       kidSummary:
-        'Tuhan membuat langit, laut, tumbuhan, hewan, dan kita semua. Semua buatan Tuhan itu baik, dan kita diajak ikut merawatnya.',
-      sections: [
-        { ref: '1–2', text: 'Sejak awal mula, Allah-lah pembuat langit dan bumi. Saat itu bumi masih kosong, gelap, dan tertutup air, tetapi Roh Allah hadir di sana.' },
-        { ref: '3–5', text: 'Allah berbicara, dan terang pun muncul. Ia melihat terang itu baik, lalu memisahkannya dari gelap sehingga ada siang dan malam — itulah hari pertama.' },
-        { ref: '6–13', text: 'Pada hari kedua dan ketiga Allah membentuk cakrawala, mengumpulkan air menjadi laut, memunculkan daratan, lalu menumbuhkan rumput, tanaman, dan pohon berbuah.' },
-        { ref: '14–19', text: 'Pada hari keempat Allah menaruh matahari, bulan, dan bintang di langit sebagai penanda waktu, musim, dan tahun.' },
-        { ref: '20–25', text: 'Pada hari kelima dan keenam laut dipenuhi ikan, udara dipenuhi burung, dan darat dipenuhi beragam binatang. Allah memberkati semuanya.' },
-        { ref: '26–28', text: 'Kemudian Allah menjadikan manusia, laki-laki dan perempuan, menurut gambar-Nya sendiri. Ia memberkati mereka dan mempercayakan bumi untuk mereka rawat.' },
-        { ref: '29–31', text: 'Allah menyediakan makanan bagi manusia dan binatang. Ketika Ia memandang seluruh ciptaan-Nya, semuanya sungguh amat baik. Itulah hari keenam.' }
-      ]
+        'Tuhan membuat langit, laut, tumbuhan, hewan, dan kita semua. Semua buatan Tuhan itu baik, dan kita diajak ikut merawatnya.'
     },
     'mazmur:1': {
       title: 'Dua jalan hidup',
@@ -86,13 +77,7 @@
         'Mazmur 1 membandingkan dua jalan: orang yang bersukacita dalam firman Tuhan dan orang yang menolak-Nya. ' +
         'Hidup yang berakar pada firman digambarkan seperti pohon yang subur di tepi aliran air.',
       kidSummary:
-        'Kalau kita suka mendengar dan melakukan firman Tuhan, hidup kita seperti pohon yang kuat, hijau, dan berbuah.',
-      sections: [
-        { ref: '1–2', text: 'Berbahagialah orang yang tidak ikut-ikutan jalan orang jahat, tetapi senang memikirkan firman Tuhan siang dan malam.' },
-        { ref: '3', text: 'Hidupnya seperti pohon yang tumbuh di tepi aliran air: berbuah pada waktunya, daunnya tetap hijau, dan apa yang dikerjakannya berhasil.' },
-        { ref: '4–5', text: 'Orang yang menolak Tuhan tidak demikian. Hidup mereka seperti sekam yang mudah diterbangkan angin dan tidak bertahan pada saat penghakiman.' },
-        { ref: '6', text: 'Tuhan mengenal dan menjaga jalan orang benar, sedangkan jalan orang fasik akan berakhir sia-sia.' }
-      ]
+        'Kalau kita suka mendengar dan melakukan firman Tuhan, hidup kita seperti pohon yang kuat, hijau, dan berbuah.'
     },
     'markus:1': {
       title: 'Yesus memulai pelayanan-Nya',
@@ -102,16 +87,7 @@
         'Markus 1 bergerak cepat: Yohanes Pembaptis menyiapkan jalan, Yesus dibaptis, lalu memberitakan kabar baik, ' +
         'memanggil murid-murid pertama, menyembuhkan banyak orang, dan tetap meluangkan waktu untuk berdoa.',
       kidSummary:
-        'Yesus mengajak para nelayan menjadi teman-Nya dan mengikut Dia. Mereka langsung mau! Yesus juga menolong banyak orang sakit.',
-      sections: [
-        { ref: '1–8', text: 'Yohanes Pembaptis tampil di padang gurun, mengajak orang bertobat dan dibaptis, serta mengabarkan bahwa akan datang Seorang yang jauh lebih besar darinya.' },
-        { ref: '9–13', text: 'Yesus dibaptis di Sungai Yordan. Roh turun ke atas-Nya dan suara dari surga menyatakan bahwa Ia adalah Anak yang dikasihi. Sesudah itu Ia dicobai di padang gurun.' },
-        { ref: '14–15', text: 'Yesus mulai mewartakan kabar baik: Kerajaan Allah sudah dekat, karena itu bertobatlah dan percayalah.' },
-        { ref: '16–20', text: 'Di tepi Danau Galilea Yesus memanggil Simon, Andreas, Yakobus, dan Yohanes. Mereka segera meninggalkan jala mereka dan mengikut Dia.' },
-        { ref: '21–34', text: 'Di Kapernaum Yesus mengajar dengan kuasa, mengusir roh jahat, menyembuhkan ibu mertua Simon, dan menolong banyak orang sakit.' },
-        { ref: '35–39', text: 'Pagi-pagi benar Yesus pergi ke tempat yang sunyi untuk berdoa, lalu melanjutkan pelayanan ke kota-kota lain.' },
-        { ref: '40–45', text: 'Seorang yang sakit kusta memohon pertolongan. Dengan belas kasihan Yesus menjamahnya, dan orang itu menjadi tahir.' }
-      ]
+        'Yesus mengajak para nelayan menjadi teman-Nya dan mengikut Dia. Mereka langsung mau! Yesus juga menolong banyak orang sakit.'
     },
     'yohanes:1': {
       title: 'Firman yang menjadi manusia',
@@ -121,16 +97,7 @@
         'Yohanes 1 memperkenalkan Yesus sebagai Firman yang sudah ada sejak semula dan menjadi terang bagi dunia. ' +
         'Yohanes Pembaptis bersaksi tentang Dia, dan murid-murid pertama mulai mengikut-Nya.',
       kidSummary:
-        'Yesus itu seperti terang yang menerangi tempat gelap. Ia datang ke dunia supaya kita bisa mengenal Allah dan menjadi anak-anak-Nya.',
-      sections: [
-        { ref: '1–5', text: 'Sejak semula Firman sudah ada bersama Allah, dan Firman itu adalah Allah. Segala sesuatu dijadikan melalui Dia. Di dalam Dia ada hidup, dan hidup itu menjadi terang yang tidak dapat dikalahkan kegelapan.' },
-        { ref: '6–9', text: 'Yohanes diutus Allah untuk bersaksi tentang terang itu, supaya semua orang percaya.' },
-        { ref: '10–13', text: 'Terang itu datang ke dunia, tetapi banyak yang tidak menerima-Nya. Siapa pun yang menerima-Nya diberi hak menjadi anak-anak Allah.' },
-        { ref: '14', text: 'Firman itu menjadi manusia dan tinggal di tengah-tengah kita, penuh kasih karunia dan kebenaran.' },
-        { ref: '15–28', text: 'Yohanes Pembaptis menegaskan bahwa ia bukan Mesias; ia hanyalah suara yang menyiapkan jalan bagi Tuhan.' },
-        { ref: '29–34', text: 'Melihat Yesus datang, Yohanes menyebut-Nya Anak Domba Allah yang menghapus dosa dunia.' },
-        { ref: '35–51', text: 'Andreas, Simon Petrus, Filipus, dan Natanael bertemu Yesus lalu mengikut Dia. Natanael heran karena Yesus sudah mengenalnya sebelum mereka bertemu.' }
-      ]
+        'Yesus itu seperti terang yang menerangi tempat gelap. Ia datang ke dunia supaya kita bisa mengenal Allah dan menjadi anak-anak-Nya.'
     },
     'roma:1': {
       title: 'Injil, kekuatan Allah',
@@ -140,15 +107,7 @@
         'Roma 1 membuka surat Paulus dengan salam dan ucapan syukur atas iman jemaat. Paulus menegaskan bahwa Injil ' +
         'adalah kekuatan Allah yang menyelamatkan setiap orang yang percaya, lalu menunjukkan akibatnya bila manusia berpaling dari Allah.',
       kidSummary:
-        'Paulus tidak malu bercerita tentang Yesus, karena kabar baik tentang Yesus bisa menyelamatkan semua orang yang percaya.',
-      sections: [
-        { ref: '1–7', text: 'Paulus memperkenalkan diri sebagai hamba Kristus yang dipanggil untuk memberitakan Injil, dan menyapa jemaat di Roma sebagai orang-orang yang dikasihi Allah.' },
-        { ref: '8–12', text: 'Paulus bersyukur karena iman jemaat Roma dikenal luas, dan ia rindu mengunjungi mereka supaya mereka saling menguatkan dalam iman.' },
-        { ref: '13–15', text: 'Ia bertekad memberitakan Injil kepada semua orang, tanpa membeda-bedakan.' },
-        { ref: '16–17', text: 'Paulus tidak malu akan Injil, sebab Injil adalah kekuatan Allah yang menyelamatkan setiap orang yang percaya; orang benar akan hidup oleh iman.' },
-        { ref: '18–23', text: 'Allah dapat dikenal melalui ciptaan-Nya, tetapi banyak orang menolak memuliakan Dia dan malah menyembah benda-benda buatan.' },
-        { ref: '24–32', text: 'Ketika manusia berpaling dari Allah, hidupnya dipenuhi berbagai kejahatan yang merusak diri sendiri dan sesama.' }
-      ]
+        'Paulus tidak malu bercerita tentang Yesus, karena kabar baik tentang Yesus bisa menyelamatkan semua orang yang percaya.'
     }
   };
 
@@ -490,14 +449,14 @@
     if (s) {
       return {
         ...base,
-        source: 'sample',
+        source: 'reference',
         error,
         title: s.title,
         theme: s.theme,
         keyRef: s.keyRef,
         summary: s.summary,
         kidSummary: s.kidSummary,
-        verses: s.sections.map((x) => ({ num: x.ref, text: x.text }))
+        verses: []
       };
     }
     return { ...base, source: 'none', error, title: '', verses: [] };

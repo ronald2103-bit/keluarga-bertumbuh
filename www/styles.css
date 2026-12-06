@@ -208,6 +208,9 @@ body.kid .scripture { font-size: 1.18rem; }
 .attribution { font-size: .8rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 10px; margin-top: 12px; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .audio-note { margin-top: 12px; background: var(--coral-soft); color: #6d3020; padding: 10px 14px; border-radius: 10px; font-size: .9rem; }
+.read-prompt { font-family: var(--font); background: var(--teal-50); border: 1px solid var(--teal-100); border-radius: 14px; padding: 16px 18px; }
+.read-prompt .read-ref { font-family: var(--serif); font-size: 1.6rem; font-weight: 700; color: var(--teal-700); margin-bottom: .3em; }
+.read-prompt p:last-child { margin-bottom: 0; }
 .empty { color: var(--muted); font-style: italic; font-family: var(--font); font-size: .95rem; }
 .skeleton { height: 14px; border-radius: 6px; background: linear-gradient(90deg, var(--cream-2), #fff, var(--cream-2)); background-size: 200% 100%; animation: shimmer 1.2s infinite; margin: 12px 0; }
 @keyframes shimmer { to { background-position: -200% 0; } }
