@@ -43,6 +43,8 @@ Alternatif dengan PHP: `cd www && LAI_API_KEY=... php -S localhost:8000`.
 
 **Cara manual (cPanel):** File Manager → `public_html` → buat folder `keluarga-bertumbuh` → unggah seluruh isi `www/` (termasuk `.htaccess`, folder `api` dan `icons`). WordPress tidak terganggu karena folder yang benar-benar ada dilayani langsung oleh server.
 
+> Catatan (Des 2026): server hosting gpib-eirene.org menolak koneksi keluar ke github.com, jadi cara cPanel Git di bawah gagal saat *clone*. Unggah lewat File Manager atau FTPS, atau minta penyedia hosting membuka akses keluar.
+
 **Cara cPanel Git (tanpa password FTP):** cPanel → *Git™ Version Control* → *Create* → Clone URL `https://github.com/ronald2103-bit/keluarga-bertumbuh`, Repository Path `repositories/keluarga-bertumbuh`. Setelah itu buka *Manage → Pull or Deploy*: tekan **Update from Remote** lalu **Deploy HEAD Commit**. File `.cpanel.yml` menyalin `www/` ke `public_html/keluarga-bertumbuh`. Ulangi dua tombol itu setiap ada pembaruan.
 
 **Cara otomatis (GitHub → FTPS):** di repo GitHub buka *Settings → Secrets and variables → Actions*, isi `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` (sebaiknya akun FTP khusus yang hanya bisa mengakses folder ini) dan opsional `FTP_DIR` (bawaan `/public_html/keluarga-bertumbuh/`). Setiap perubahan di `www/` terunggah otomatis.
