@@ -1,0 +1,9 @@
+# Deploy otomatis lewat cPanel > Git Version Control > "Deploy HEAD Commit".
+# Menyalin isi folder www/ ke public_html/keluarga-bertumbuh. File konfigurasi API key
+# (/home/<akun>/keluarga-bertumbuh-config.php) berada di luar folder ini dan tidak tersentuh.
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/public_html/keluarga-bertumbuh/
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/cp -R www/. $DEPLOYPATH
