@@ -82,7 +82,7 @@
   function fam() {
     return cleanFam(Store.state.settings.familyName);
   }
-  /** "Keluarga Siregar" atau, bila kosong, kata pengganti (mis. "keluarga kami"). */
+  /** "Keluarga Eirene" atau, bila kosong, kata pengganti (mis. "keluarga kami"). */
   function famLabel(fallback = 'keluarga kami') {
     return fam() ? `Keluarga ${fam()}` : fallback;
   }
