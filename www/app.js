@@ -46,17 +46,50 @@
     return opts.join('');
   }
 
+  /* ---------- Nama keluarga ---------- */
+  function cleanFam(v) {
+    return String(v || '').trim().replace(/^keluarga\s+/i, '');
+  }
+  function fam() {
+    return cleanFam(Store.state.settings.familyName);
+  }
+  /** "Keluarga Siregar" atau, bila kosong, kata pengganti (mis. "keluarga kami"). */
+  function famLabel(fallback = 'keluarga kami') {
+    return fam() ? `Keluarga ${fam()}` : fallback;
+  }
+  function joinNames(names) {
+    if (names.length <= 1) return names.join('');
+    return `${names.slice(0, -1).join(', ')} dan ${names[names.length - 1]}`;
+  }
+  function salam() {
+    const h = new Date().getHours();
+    return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
+  }
+  function greetingFor(name) {
+    const n = cleanFam(name);
+    return n ? `${salam()}, Keluarga ${n}!` : `${salam()}, keluarga!`;
+  }
+
   /* ---------- Header / sapaan ---------- */
   function renderHeader() {
     const now = new Date();
-    const h = now.getHours();
-    const salam = h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam';
-    const fam = Store.state.settings.familyName.trim().replace(/^keluarga\s+/i, '');
-    $('#greeting').textContent = fam ? `${salam}, Keluarga ${fam}` : `${salam}, keluarga!`;
+    $('#greeting').textContent = greetingFor(fam());
+    $('#familyEdit').textContent = fam() ? 'Ubah nama keluarga' : '✎ Tulis nama keluarga Anda';
+    document.title = fam() ? `Keluarga ${fam()} · Keluarga Bertumbuh` : 'Keluarga Bertumbuh';
     $('#todayDate').textContent = fmtLong.format(now);
-    $('#heroLead').textContent = Store.state.plan.done
-      ? 'Bacaan hari ini sudah selesai. Terima kasih sudah bertumbuh bersama hari ini.'
-      : 'Satu pasal hari ini — dibaca, direnungkan, dan didoakan bersama.';
+
+    // Kalimat pembuka yang menyebut nama anggota
+    const all = Members.list();
+    const readIds = new Set(Members.readsOn());
+    const sudah = all.filter((m) => readIds.has(m.id)).map((m) => m.name);
+    const belum = all.filter((m) => !readIds.has(m.id)).map((m) => m.name);
+    let lead;
+    if (Store.state.plan.done && !belum.length) lead = `Seluruh ${famLabel('keluarga')} sudah membaca hari ini. Puji Tuhan, terima kasih sudah bertumbuh bersama!`;
+    else if (sudah.length && belum.length) lead = `${joinNames(sudah)} sudah membaca. Yuk, ajak ${joinNames(belum)} ikut membaca hari ini.`;
+    else if (sudah.length) lead = `${joinNames(sudah)} sudah membaca. Tinggal tandai bacaan hari ini selesai.`;
+    else if (Store.state.plan.done) lead = 'Bacaan hari ini sudah selesai. Tandai siapa saja yang ikut membaca di daftar anggota.';
+    else lead = `Satu pasal hari ini untuk ${joinNames(all.map((m) => m.name))} — dibaca, direnungkan, dan didoakan bersama.`;
+    $('#heroLead').textContent = lead;
     const reads = Members.readsOn().length;
     $('#heroStats').innerHTML = `
       <div><dt>Hari beruntun</dt><dd>${Plan.streak()}</dd></div>
@@ -109,7 +142,18 @@
 
   function buildDevotion() {
     if (!ui.chapter) return;
-    ui.devotion = Devotion.build(ui.chapter, { kid: Store.state.settings.kidMode });
+    const kid = Store.state.settings.kidMode;
+    const d = Devotion.build(ui.chapter, { kid });
+    const names = joinNames(Members.list().map((m) => m.name));
+    const label = famLabel();
+    // Doa menyebut nama keluarga dan setiap anggota
+    d.prayer = d.prayer.map((l) => l.replace(/keluarga kami/gi, label));
+    const blessing = kid
+      ? `Tuhan, jagalah ${names} ya. Kami sayang Engkau.`
+      : `Berkatilah ${names}, supaya ${label} terus bertumbuh bersama di dalam Engkau.`;
+    d.prayer.splice(d.prayer.length - 1, 0, blessing);
+    d.questions = d.questions.map((q) => (fam() ? q.replace(/keluarga kita/gi, `Keluarga ${fam()}`) : q));
+    ui.devotion = d;
   }
 
   function renderReading() {
@@ -211,7 +255,7 @@
   function renderPrayer() {
     const d = ui.devotion;
     if (d) {
-      $('#prayerTitle').textContent = `Doa bersama · ${d.themeLabel}`;
+      $('#prayerTitle').textContent = fam() ? `Doa Keluarga ${fam()} · ${d.themeLabel}` : `Doa bersama · ${d.themeLabel}`;
       $('#prayerText').innerHTML = d.prayer.map((l) => `<p>${esc(l)}</p>`).join('');
     }
     const prayed = Prayers.prayedToday();
@@ -298,7 +342,7 @@
     const w = Reports.weekly();
     const members = Members.list();
     const maxCount = Math.max(1, ...members.map((m) => w.memberCounts[m.id] || 0));
-    $('#weeklyTitle').textContent = `7 hari terakhir · ${shortDate(w.start)} – ${shortDate(w.end)}`;
+    $('#weeklyTitle').textContent = `${fam() ? `Keluarga ${fam()} · ` : ''}7 hari terakhir · ${shortDate(w.start)} – ${shortDate(w.end)}`;
     $('#weeklyBody').innerHTML = `
       <div class="stat"><strong>${w.chapters}</strong><span>pasal selesai</span></div>
       <div class="stat"><strong>${w.consistentDays}/7</strong><span>hari konsisten</span></div>
@@ -340,7 +384,7 @@
       await LocalNotif.schedule({
         notifications: [{
           id: 1001,
-          title: 'Waktunya baca Alkitab bersama',
+          title: fam() ? `Keluarga ${fam()}, waktunya baca Alkitab` : 'Waktunya baca Alkitab bersama',
           body: 'Satu pasal hari ini menunggu keluarga. Yuk berkumpul!',
           schedule: { on: { hour, minute }, allowWhileIdle: true }
         }]
@@ -355,7 +399,7 @@
     const p = Store.state.plan;
     const ref = `${L.bookBySlug(p.book).name} ${p.chapter}`;
     if (isNative) return; // Android sudah menjadwalkan notifikasi sendiri
-    Reminders.notify('Waktunya baca Alkitab bersama', `Bacaan hari ini: ${ref}.`).then((ok) => {
+    Reminders.notify(fam() ? `Keluarga ${fam()}, waktunya baca Alkitab` : 'Waktunya baca Alkitab bersama', `Bacaan hari ini: ${ref}.`).then((ok) => {
       if (!ok) toast(`⏰ Waktunya baca bersama: ${ref}`);
     });
   }
@@ -383,6 +427,7 @@
   function openSettings() {
     const s = Store.state;
     $('#familyName').value = s.settings.familyName;
+    $('#settingsTitle').textContent = fam() ? `Pengaturan Keluarga ${fam()}` : 'Pengaturan keluarga';
     $('#memberCount').value = s.members.length;
     $('#memberRows').innerHTML = memberRowsHTML(s.members);
     $('#settingsBook').value = s.plan.book;
@@ -394,7 +439,7 @@
   function applySettings() {
     const rows = readRows().filter((r) => r.name.trim() || r.id);
     Members.replaceAll(rows.length ? rows : [{ name: 'Anggota 1', role: 'dewasa' }]);
-    Store.update((s) => { s.settings.familyName = $('#familyName').value.trim(); });
+    Store.update((s) => { s.settings.familyName = cleanFam($('#familyName').value); s.settings.onboarded = true; });
     const book = $('#settingsBook').value;
     const max = L.bookBySlug(book).chapters;
     const chap = Math.min(max, Math.max(1, parseInt($('#settingsChapter').value, 10) || 1));
@@ -403,8 +448,35 @@
       Plan.setBook(book, chap);
       loadChapter();
     }
+    buildDevotion();
+    if (isNative && Store.state.settings.reminderOn) scheduleNative(true, Store.state.settings.reminderTime);
     renderAll();
-    toast('Pengaturan keluarga tersimpan.');
+    toast(fam() ? `Pengaturan Keluarga ${fam()} tersimpan.` : 'Pengaturan keluarga tersimpan.');
+  }
+
+  /* ---------- Sambutan & nama keluarga ---------- */
+  function openWelcome() {
+    const input = $('#welcomeName');
+    input.value = fam();
+    $('#welcomePreview').textContent = greetingFor(input.value);
+    $('#welcomeSave').textContent = Store.state.settings.onboarded ? 'Simpan nama' : 'Lanjut atur anggota';
+    const dlg = $('#welcomeDialog');
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    setTimeout(() => input.focus(), 50);
+  }
+  function closeWelcome(e) {
+    const firstTime = !Store.state.settings.onboarded;
+    const rv = e.target.returnValue;
+    Store.update((s) => {
+      s.settings.onboarded = true;
+      if (rv === 'save') s.settings.familyName = cleanFam($('#welcomeName').value);
+    });
+    buildDevotion();
+    renderAll();
+    if (rv === 'save') {
+      if (fam()) toast(`Selamat bertumbuh bersama, Keluarga ${fam()}! 🌱`);
+      if (firstTime) openSettings();
+    }
   }
 
   /* ---------- Render semua ---------- */
@@ -454,7 +526,7 @@
       } else {
         const ch = ui.chapter || {};
         Plan.markDone({ book: Store.state.plan.book, bookName: L.bookBySlug(Store.state.plan.book).name, chapter: Store.state.plan.chapter, title: ch.title || (ui.devotion && ui.devotion.title), theme: ui.devotion && ui.devotion.theme });
-        toast(Members.readsOn().length ? 'Puji Tuhan! Bacaan hari ini selesai. 🎉' : 'Selesai! Jangan lupa tandai siapa saja yang ikut membaca.');
+        toast(Members.readsOn().length ? `Puji Tuhan, ${famLabel('keluarga')}! Bacaan hari ini selesai. 🎉` : 'Selesai! Jangan lupa tandai siapa saja yang ikut membaca.');
       }
       renderAll();
     });
@@ -470,7 +542,7 @@
         Prayers.unlogToday();
       } else {
         Prayers.logPrayed(ui.devotion ? ui.devotion.theme : '', ui.devotion ? ui.devotion.ref : '');
-        toast('Amin. Doa bersama hari ini tercatat. 🙏');
+        toast(`Amin. Doa ${famLabel('bersama')} hari ini tercatat. 🙏`);
       }
       renderPrayer();
       renderWeekly();
@@ -539,6 +611,9 @@
     });
 
     $('#openSettings').addEventListener('click', openSettings);
+    $('#welcomeName').addEventListener('input', (e) => { $('#welcomePreview').textContent = greetingFor(e.target.value); });
+    $('#welcomeDialog').addEventListener('close', closeWelcome);
+    $('#familyName').addEventListener('input', (e) => { $('#settingsTitle').textContent = cleanFam(e.target.value) ? `Pengaturan Keluarga ${cleanFam(e.target.value)}` : 'Pengaturan keluarga'; });
     $('#memberCount').addEventListener('input', (e) => {
       const n = Math.min(12, Math.max(1, parseInt(e.target.value, 10) || 1));
       const rows = readRows();
@@ -566,6 +641,9 @@
       switch (t.dataset.action) {
         case 'open-settings':
           openSettings();
+          break;
+        case 'edit-family':
+          openWelcome();
           break;
         case 'toggle-read':
           Members.toggleRead(id);
@@ -632,6 +710,7 @@
             loadChapter();
             renderAll();
             toast('Semua data telah dihapus.');
+            openWelcome();
           }
           break;
         default:
@@ -652,6 +731,7 @@
     fillBookSelects();
     bindEvents();
     renderAll();
+    if (!Store.state.settings.onboarded) openWelcome();
     ui.api = await L.getStatus();
     await loadChapter();
     Reminders.start(onReminderDue);

@@ -295,6 +295,17 @@ legend { font-weight: 800; padding: 0 6px; }
 .member-rows { display: grid; gap: 8px; margin-top: 12px; }
 .member-row { display: grid; grid-template-columns: auto 1fr 120px; gap: 8px; align-items: center; }
 
+/* ---------- Nama keluarga ---------- */
+.family-edit { margin: -2px 0 6px; font-size: .88rem; }
+.welcome { text-align: center; justify-items: center; }
+.welcome .field { width: 100%; text-align: left; }
+.welcome #welcomeName { font-size: 1.15rem; text-align: center; }
+.welcome-logo { width: 64px; height: 64px; margin-bottom: 4px; }
+.welcome-preview { width: 100%; background: var(--teal-50); border: 1px dashed var(--teal-100); border-radius: 14px; padding: 12px; display: grid; gap: 2px; }
+.welcome-preview strong { font-size: 1.25rem; color: var(--teal-700); }
+.welcome .dialog-foot { width: 100%; }
+.family-line { font-weight: 700; color: var(--teal-700); }
+
 /* ---------- Toast ---------- */
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px; font-weight: 600; box-shadow: var(--shadow); transition: transform .25s ease; z-index: 60; max-width: calc(100% - 32px); }
 .toast { visibility: hidden; }

@@ -46,6 +46,7 @@
       <div class="hero-text">
         <p class="eyebrow" id="todayDate"></p>
         <h1 id="greeting">Selamat datang</h1>
+        <button class="btn link small family-edit" type="button" data-action="edit-family" id="familyEdit">Tulis nama keluarga</button>
         <p class="lead" id="heroLead"></p>
       </div>
       <dl class="hero-stats" id="heroStats"></dl>
@@ -253,6 +254,27 @@
         <span class="spacer"></span>
         <button class="btn ghost" value="cancel">Batal</button>
         <button class="btn primary" value="save" id="saveSettings">Simpan</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- ===== Dialog sambutan / nama keluarga ===== -->
+  <dialog id="welcomeDialog" aria-labelledby="welcomeTitle">
+    <form method="dialog" class="settings welcome" id="welcomeForm">
+      <svg class="welcome-logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#1f7a74"/><path d="M10 31c5-2.2 9.4-2.2 14 0 4.6-2.2 9-2.2 14 0v4c-5-2.2-9.4-2.2-14 0-4.6-2.2-9-2.2-14 0z" fill="#fbf6ee"/><path d="M24 30V17" stroke="#fbf6ee" stroke-width="2.4" stroke-linecap="round"/><path d="M24 21c0-4.5 3.4-7.5 8-7.5 0 4.5-3.4 7.5-8 7.5z" fill="#f3a48d"/><path d="M24 24c0-3.8-2.9-6.3-6.8-6.3 0 3.8 2.9 6.3 6.8 6.3z" fill="#f3a48d"/></svg>
+      <h2 id="welcomeTitle">Selamat datang di Keluarga Bertumbuh</h2>
+      <p class="muted">Siapa nama keluarga Anda? Nama ini akan menyapa, ikut didoakan, dan tampil di laporan mingguan.</p>
+      <label class="field"><span>Nama keluarga</span>
+        <input id="welcomeName" type="text" maxlength="40" placeholder="Contoh: Siregar" autocomplete="family-name">
+      </label>
+      <div class="welcome-preview" aria-live="polite">
+        <span class="muted small">Pratinjau sapaan</span>
+        <strong id="welcomePreview">Selamat pagi, keluarga!</strong>
+      </div>
+      <footer class="dialog-foot">
+        <button class="btn ghost" value="skip">Nanti saja</button>
+        <span class="spacer"></span>
+        <button class="btn primary" value="save" id="welcomeSave">Lanjut atur anggota</button>
       </footer>
     </form>
   </dialog>

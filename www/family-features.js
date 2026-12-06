@@ -83,7 +83,7 @@
   function defaultState() {
     return {
       schema: 1,
-      settings: { familyName: '', kidMode: false, reminderTime: '19:00', reminderOn: false, lastReminder: '' },
+      settings: { familyName: '', onboarded: false, kidMode: false, reminderTime: '19:00', reminderOn: false, lastReminder: '' },
       plan: { book: 'yohanes', startChapter: 1, chapter: 1, date: '', done: false },
       members: defaultMembers(),
       history: [],      // {date, book, bookName, chapter, title, theme, members[]}

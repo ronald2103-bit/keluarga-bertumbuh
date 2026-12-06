@@ -1,6 +1,6 @@
 # Keluarga Bertumbuh
 
-Aplikasi baca Alkitab dan doa bersama untuk keluarga: satu pasal per hari, renungan dan pertanyaan diskusi, doa bersama yang mengikuti tema bacaan, pokok doa, papan syukur, catatan dan ayat favorit, mode anak dengan tantangan hafalan, pengingat, serta laporan mingguan.
+Aplikasi baca Alkitab dan doa bersama untuk keluarga: sapaan dan doa yang menyebut nama keluarga serta setiap anggota, satu pasal per hari, renungan dan pertanyaan diskusi, doa bersama yang mengikuti tema bacaan, pokok doa, papan syukur, catatan dan ayat favorit, mode anak dengan tantangan hafalan, pengingat, serta laporan mingguan.
 
 - **Web:** `https://gpib-eirene.org/keluarga-bertumbuh/`
 - **Android:** APK dibuat otomatis oleh GitHub Actions (Capacitor). Aplikasi Android memuat versi web di atas, jadi perubahan fitur cukup diunggah ke hosting tanpa membuat APK baru.
