@@ -32,17 +32,17 @@
   // Slug mengikuti pola contoh endpoint LAI (.../bible/tb/kejadian/1/1-5).
   // Jika slug resmi berbeda, cukup ubah kolom "slug" di sini.
   const BOOKS = [
-    { slug: 'kejadian', name: 'Kejadian', chapters: 50, theme: 'penciptaan', usfm: 'GEN' },
-    { slug: 'mazmur', name: 'Mazmur', chapters: 150, theme: 'syukur', usfm: 'PSA' },
-    { slug: 'amsal', name: 'Amsal', chapters: 31, theme: 'firman', usfm: 'PRO' },
-    { slug: 'matius', name: 'Matius', chapters: 28, theme: 'panggilan', usfm: 'MAT' },
-    { slug: 'markus', name: 'Markus', chapters: 16, theme: 'panggilan', usfm: 'MRK' },
-    { slug: 'lukas', name: 'Lukas', chapters: 24, theme: 'kasih', usfm: 'LUK' },
-    { slug: 'yohanes', name: 'Yohanes', chapters: 21, theme: 'iman', usfm: 'JHN' },
-    { slug: 'roma', name: 'Roma', chapters: 16, theme: 'iman', usfm: 'ROM' },
-    { slug: 'efesus', name: 'Efesus', chapters: 6, theme: 'kasih', usfm: 'EPH' },
-    { slug: 'filipi', name: 'Filipi', chapters: 4, theme: 'syukur', usfm: 'PHP' },
-    { slug: 'yakobus', name: 'Yakobus', chapters: 5, theme: 'iman', usfm: 'JAS' }
+    { slug: 'kejadian', name: 'Kejadian', chapters: 50, theme: 'penciptaan', usfm: 'GEN', alkitabId: 0 },
+    { slug: 'mazmur', name: 'Mazmur', chapters: 150, theme: 'syukur', usfm: 'PSA', alkitabId: 18 },
+    { slug: 'amsal', name: 'Amsal', chapters: 31, theme: 'firman', usfm: 'PRO', alkitabId: 19 },
+    { slug: 'matius', name: 'Matius', chapters: 28, theme: 'panggilan', usfm: 'MAT', alkitabId: 39 },
+    { slug: 'markus', name: 'Markus', chapters: 16, theme: 'panggilan', usfm: 'MRK', alkitabId: 40 },
+    { slug: 'lukas', name: 'Lukas', chapters: 24, theme: 'kasih', usfm: 'LUK', alkitabId: 41 },
+    { slug: 'yohanes', name: 'Yohanes', chapters: 21, theme: 'iman', usfm: 'JHN', alkitabId: 42 },
+    { slug: 'roma', name: 'Roma', chapters: 16, theme: 'iman', usfm: 'ROM', alkitabId: 44 },
+    { slug: 'efesus', name: 'Efesus', chapters: 6, theme: 'kasih', usfm: 'EPH', alkitabId: 48 },
+    { slug: 'filipi', name: 'Filipi', chapters: 4, theme: 'syukur', usfm: 'PHP', alkitabId: 49 },
+    { slug: 'yakobus', name: 'Yakobus', chapters: 5, theme: 'iman', usfm: 'JAS', alkitabId: 58 }
   ];
 
   /* ---------- YouVersion Platform (gratis untuk pelayanan non-komersial) ----------

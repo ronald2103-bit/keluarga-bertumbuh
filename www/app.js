@@ -22,6 +22,35 @@
   const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   const LocalNotif = isNative && Cap.Plugins ? Cap.Plugins.LocalNotifications : null;
 
+  const AlkitabLauncher = isNative && Cap ? (Cap.Plugins && Cap.Plugins.AlkitabLauncher) || (Cap.registerPlugin ? Cap.registerPlugin('AlkitabLauncher') : null) : null;
+  const PLAY_ALKITAB = 'https://play.google.com/store/apps/details?id=yuku.alkitab';
+  const isAndroid = /Android/i.test(navigator.userAgent);
+
+  /** Membuka pasal hari ini (TB) di aplikasi Alkitab Yuku — teks tampil di aplikasi itu, bisa offline. */
+  async function openInAlkitab() {
+    const p = Store.state.plan;
+    const book = L.bookBySlug(p.book);
+    const ari = (book.alkitabId << 16) | (p.chapter << 8) | 1;
+    const ref = `${book.name} ${p.chapter}`;
+    if (AlkitabLauncher) {
+      try {
+        await AlkitabLauncher.open({ ari });
+        return;
+      } catch (e) {
+        if (confirm(`Aplikasi Alkitab belum terpasang. Pasang dari Google Play sekarang? Setelah terpasang, ${ref} akan terbuka dalam TB dan bisa dibaca offline.`)) {
+          window.open(PLAY_ALKITAB, '_system');
+        }
+        return;
+      }
+    }
+    if (isAndroid) {
+      // Chrome Android: intent URL; bila aplikasi belum ada, diarahkan ke Google Play
+      window.location.href = `intent:#Intent;action=yuku.alkitab.action.VIEW;package=yuku.alkitab;i.ari=${ari};S.browser_fallback_url=${encodeURIComponent(PLAY_ALKITAB)};end`;
+      return;
+    }
+    toast(`Buka ${ref} di Alkitab Anda. Tombol ini langsung membuka aplikasi Alkitab di HP Android.`);
+  }
+
   /* ---------- Toast ---------- */
   let toastTimer;
   function toast(msg) {
@@ -211,6 +240,7 @@
       ? ch.attribution || L.CONFIG.attribution
       : 'Parafrase contoh dibuat khusus untuk pratinjau aplikasi. Teks Alkitab resmi akan ditampilkan melalui Bible API LAI sesuai lisensi.';
 
+    $('#openAlkitabLabel').textContent = `Baca ${book.name} ${p.chapter} (TB) di aplikasi Alkitab`;
     const btn = $('#markDone');
     btn.classList.toggle('done', p.done);
     btn.textContent = p.done ? '✓ Selesai hari ini (batalkan)' : 'Tandai selesai hari ini';
@@ -571,6 +601,8 @@
       }
       renderAll();
     });
+
+    $('#openAlkitab').addEventListener('click', openInAlkitab);
 
     $('#listenBtn').addEventListener('click', () => {
       const n = $('#audioNote');

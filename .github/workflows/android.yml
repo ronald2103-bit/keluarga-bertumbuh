@@ -10,7 +10,7 @@ name: Build APK Android
 on:
   push:
     branches: [main]
-    paths: ['package.json', 'capacitor.config.json', 'assets/**', 'www/offline.html', '.github/workflows/android.yml']
+    paths: ['package.json', 'capacitor.config.json', 'assets/**', 'android-src/**', 'www/offline.html', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,14 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Plugin "Baca TB di aplikasi Alkitab"
+        run: |
+          DIR=android/app/src/main/java/org/gpibeirene/keluargabertumbuh
+          mkdir -p "$DIR"
+          cp android-src/AlkitabLauncherPlugin.java android-src/MainActivity.java "$DIR/"
+          # Izin melihat aplikasi Alkitab yang terpasang (Android 11+ package visibility)
+          sed -i 's#<application#<queries>\n    <intent><action android:name="yuku.alkitab.action.VIEW" /></intent>\n    <package android:name="yuku.alkitab" />\n    <package android:name="org.sabda.alkitab" />\n    <package android:name="yuku.alkitab.kjv" />\n  </queries>\n  <application#' android/app/src/main/AndroidManifest.xml
+          grep -n "queries" -A6 android/app/src/main/AndroidManifest.xml
       - name: Ikon dan layar pembuka
         continue-on-error: true
         run: |

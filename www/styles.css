@@ -117,6 +117,9 @@ body.kid .topbar { background: rgba(255, 247, 234, .9); }
 .btn.primary:hover { background: var(--teal-700); }
 .btn.primary.done { background: var(--teal-50); color: var(--teal-700); border-color: var(--teal-100); }
 .btn.soft { background: var(--coral-soft); color: var(--coral-700); }
+.btn.tb { background: var(--teal-700); color: #fff; }
+.btn.tb:hover { background: #0f4541; }
+.tb-note { margin: 10px 0 0; }
 .btn.soft:hover { background: #f8d3c4; }
 .btn.ghost { background: transparent; border-color: var(--line); color: var(--ink); }
 .btn.ghost:hover { background: var(--cream-2); }

@@ -51,6 +51,14 @@ Alternatif dengan PHP: `cd www && LAI_API_KEY=... php -S localhost:8000`.
 
 Setelah mengubah file di `www/`, naikkan `VERSION` di `www/sw.js` (misalnya `kb-v2`) agar perangkat pengguna mengambil versi terbaru.
 
+## 3c. Baca TB di aplikasi Alkitab (offline, tanpa menyimpan teks TB)
+
+Tombol **"Baca … (TB) di aplikasi Alkitab"** membuka pasal hari ini di aplikasi Alkitab (Yuku, `yuku.alkitab`) yang sudah berisi TB dan bisa dibaca tanpa internet. Aplikasi ini memakai jalur resmi dari pengembang Alkitab: intent `yuku.alkitab.action.VIEW` dengan extra integer `ari` (`ari = idKitab << 16 | pasal << 8 | ayat`; lihat `docs/developer/opening-verses.md` di repo yukuku/androidbible). Teks TB tampil di aplikasi Alkitab itu sendiri, jadi Keluarga Bertumbuh tidak menyimpan atau menyebarkan teks TB.
+
+- APK Android: plugin `android-src/AlkitabLauncherPlugin.java` (disalin otomatis oleh GitHub Actions). Bila aplikasi Alkitab belum terpasang, pengguna diarahkan ke Google Play.
+- Chrome di Android: memakai alamat `intent:`; bila aplikasi belum ada, diarahkan ke Google Play.
+- Desktop/iPhone: menampilkan petunjuk.
+
 ## 3b. Alkitab offline (tanpa internet)
 
 Di *Atur keluarga → Alkitab offline*, pilih file teks Alkitab lalu tekan **Impor teks**. Teks disimpan di perangkat itu (IndexedDB) dan dipakai lebih dulu daripada sumber online, jadi bacaan tampil tanpa koneksi internet. Aplikasinya sendiri juga tersimpan offline lewat service worker setelah dibuka sekali.

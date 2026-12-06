@@ -72,6 +72,10 @@
         <div class="scripture" id="scripture" aria-live="polite"></div>
         <p class="attribution" id="attribution"></p>
         <div class="actions">
+          <button class="btn tb" id="openAlkitab" type="button" title="Buka pasal ini dalam Terjemahan Baru di aplikasi Alkitab (bisa offline)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5zM13 4h5.5c.8 0 1.5.7 1.5 1.5v13c0 .8-.7 1.5-1.5 1.5H13z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            <span id="openAlkitabLabel">Baca TB di aplikasi Alkitab</span>
+          </button>
           <button class="btn primary" id="markDone" type="button">Tandai selesai hari ini</button>
           <button class="btn soft" id="listenBtn" type="button" aria-controls="audioNote">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
@@ -79,6 +83,7 @@
           </button>
           <a class="btn ghost" href="#renungan">Lanjut ke renungan</a>
         </div>
+        <p class="tb-note small muted" id="tbNote">Teks Terjemahan Baru (TB) — sama dengan Alkitab di ibadah GPIB — dibuka di aplikasi <strong>Alkitab</strong> (Yuku) di HP Anda dan bisa dibaca tanpa internet. Setelah membaca, kembali ke sini untuk renungan dan doa.</p>
         <p class="audio-note" id="audioNote" hidden>
           Fitur audio menunggu integrasi sumber audio resmi. Kami tidak memakai rekaman yang berhak cipta tanpa izin.
         </p>
