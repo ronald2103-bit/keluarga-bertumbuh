@@ -32,18 +32,30 @@
   // Slug mengikuti pola contoh endpoint LAI (.../bible/tb/kejadian/1/1-5).
   // Jika slug resmi berbeda, cukup ubah kolom "slug" di sini.
   const BOOKS = [
-    { slug: 'kejadian', name: 'Kejadian', chapters: 50, theme: 'penciptaan' },
-    { slug: 'mazmur', name: 'Mazmur', chapters: 150, theme: 'syukur' },
-    { slug: 'amsal', name: 'Amsal', chapters: 31, theme: 'firman' },
-    { slug: 'matius', name: 'Matius', chapters: 28, theme: 'panggilan' },
-    { slug: 'markus', name: 'Markus', chapters: 16, theme: 'panggilan' },
-    { slug: 'lukas', name: 'Lukas', chapters: 24, theme: 'kasih' },
-    { slug: 'yohanes', name: 'Yohanes', chapters: 21, theme: 'iman' },
-    { slug: 'roma', name: 'Roma', chapters: 16, theme: 'iman' },
-    { slug: 'efesus', name: 'Efesus', chapters: 6, theme: 'kasih' },
-    { slug: 'filipi', name: 'Filipi', chapters: 4, theme: 'syukur' },
-    { slug: 'yakobus', name: 'Yakobus', chapters: 5, theme: 'iman' }
+    { slug: 'kejadian', name: 'Kejadian', chapters: 50, theme: 'penciptaan', usfm: 'GEN' },
+    { slug: 'mazmur', name: 'Mazmur', chapters: 150, theme: 'syukur', usfm: 'PSA' },
+    { slug: 'amsal', name: 'Amsal', chapters: 31, theme: 'firman', usfm: 'PRO' },
+    { slug: 'matius', name: 'Matius', chapters: 28, theme: 'panggilan', usfm: 'MAT' },
+    { slug: 'markus', name: 'Markus', chapters: 16, theme: 'panggilan', usfm: 'MRK' },
+    { slug: 'lukas', name: 'Lukas', chapters: 24, theme: 'kasih', usfm: 'LUK' },
+    { slug: 'yohanes', name: 'Yohanes', chapters: 21, theme: 'iman', usfm: 'JHN' },
+    { slug: 'roma', name: 'Roma', chapters: 16, theme: 'iman', usfm: 'ROM' },
+    { slug: 'efesus', name: 'Efesus', chapters: 6, theme: 'kasih', usfm: 'EPH' },
+    { slug: 'filipi', name: 'Filipi', chapters: 4, theme: 'syukur', usfm: 'PHP' },
+    { slug: 'yakobus', name: 'Yakobus', chapters: 5, theme: 'iman', usfm: 'JAS' }
   ];
+
+  /* ---------- YouVersion Platform (gratis untuk pelayanan non-komersial) ----------
+     App key YouVersion memang dirancang untuk dipakai di browser/aplikasi (bukan rahasia),
+     jadi dipanggil langsung dari perangkat jemaat. Ini juga menghindari firewall hosting.
+     Isi di www/config.js:  window.KB_CONFIG = { youversionAppKey: '...', youversionBibleId: 306 } */
+  const USER_CONFIG = global.KB_CONFIG || {};
+  const YV = {
+    base: 'https://api.youversion.com/v1',
+    appKey: String(USER_CONFIG.youversionAppKey || '').trim(),
+    bibleId: USER_CONFIG.youversionBibleId || null, // null = cari otomatis "TB" berbahasa Indonesia
+    abbreviation: USER_CONFIG.youversionAbbreviation || 'TB'
+  };
 
   /* ---------- Data contoh pratinjau (parafrase sendiri, BUKAN teks TB) ---------- */
   const SAMPLE = {
@@ -220,16 +232,102 @@
     return { title, verses };
   }
 
+  /* ---------- YouVersion: panggilan & pengurai ---------- */
+  function lsGet(k) { try { return JSON.parse(global.localStorage.getItem(k)); } catch (e) { return null; } }
+  function lsSet(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* abaikan */ } }
+
+  async function yvFetch(path) {
+    const r = await fetchWithTimeout(YV.base + path, { headers: { 'X-YVP-App-Key': YV.appKey, Accept: 'application/json' } });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) {
+      const msg = { 401: 'App key YouVersion tidak valid (401).', 403: 'Versi ini belum diizinkan untuk app key Anda (403).', 404: 'Versi atau pasal tidak ditemukan di YouVersion (404).', 429: 'Batas permintaan YouVersion tercapai (429).' }[r.status];
+      throw new Error(msg || `YouVersion mengembalikan status ${r.status}.`);
+    }
+    return j;
+  }
+
+  /** Mencari ID Alkitab TB berbahasa Indonesia yang diizinkan untuk app key ini. */
+  async function yvResolveBible() {
+    const cacheKey = `kb:yv-bible:${YV.appKey.slice(0, 8)}`;
+    const cached = lsGet(cacheKey);
+    if (cached && cached.id && Date.now() - cached.t < 7 * 864e5) return cached;
+    let info = null;
+    if (YV.bibleId) {
+      const j = await yvFetch(`/bibles/${encodeURIComponent(YV.bibleId)}`);
+      info = j && (j.data || j);
+    } else {
+      const j = await yvFetch('/bibles?language_ranges[]=ind');
+      const list = (j && (j.data || j.bibles || j)) || [];
+      const arr = Array.isArray(list) ? list : [];
+      const want = YV.abbreviation.toUpperCase();
+      info = arr.find((b) => String(b.abbreviation || b.local_abbreviation || '').toUpperCase() === want)
+        || arr.find((b) => /terjemahan baru/i.test(`${b.title || ''} ${b.localized_title || ''}`));
+      if (!info) throw new Error(`Versi ${want} belum tersedia untuk app key ini. Versi Indonesia yang tersedia: ${arr.map((b) => b.abbreviation).filter(Boolean).join(', ') || 'tidak ada'}.`);
+    }
+    const out = {
+      id: info.id,
+      abbreviation: info.abbreviation || info.local_abbreviation || YV.abbreviation,
+      title: info.localized_title || info.title || 'Alkitab',
+      copyright: stripTags(info.copyright || info.copyright_short || info.copyright_long || ''),
+      t: Date.now()
+    };
+    lsSet(cacheKey, out);
+    return out;
+  }
+
+  /** Memecah konten HTML pasal YouVersion menjadi daftar ayat. */
+  function yvParse(html) {
+    const doc = new DOMParser().parseFromString(`<div>${html || ''}</div>`, 'text/html');
+    const root = doc.body.firstElementChild;
+    let title = '';
+    root.querySelectorAll('[class*="heading"], [class~="s"], [class~="s1"], [class~="ms"], h1, h2, h3, h4').forEach((h) => {
+      if (!title) title = h.textContent.trim();
+      h.remove();
+    });
+    root.querySelectorAll('[class*="note"], [class~="f"], [class~="x"], sup.fn').forEach((n) => n.remove());
+
+    // Pola 1: elemen ayat bertanda data-usfm="JHN.1.5"
+    const map = new Map();
+    root.querySelectorAll('[data-usfm]').forEach((el) => {
+      const m = String(el.getAttribute('data-usfm')).match(/\.(\d+)(?:\+.*)?$/);
+      if (!m) return;
+      el.querySelectorAll('[class~="label"], [class*="verse-num"], [class~="v"]').forEach((l) => l.remove());
+      const t = el.textContent.replace(/\s+/g, ' ').trim();
+      if (t) map.set(m[1], ((map.get(m[1]) || '') + ' ' + t).trim());
+    });
+    if (map.size) return { title, verses: [...map].map(([num, text]) => ({ num, text })) };
+
+    // Pola 2: teks dengan nomor ayat di depan (format teks)
+    const text = root.textContent.replace(/\s+/g, ' ').trim();
+    const parts = text.split(/(?:^|\s)(\d{1,3})(?=\s?[A-Za-z"'“‘(\[])/);
+    const verses = [];
+    for (let i = 1; i < parts.length; i += 2) {
+      const t = (parts[i + 1] || '').trim();
+      if (t) verses.push({ num: parts[i], text: t });
+    }
+    if (verses.length > 1) return { title, verses };
+    return { title, verses: text ? [{ num: '1–', text }] : [] };
+  }
+
+  async function yvChapter(book, chapter) {
+    const bible = await yvResolveBible();
+    const j = await yvFetch(`/bibles/${encodeURIComponent(bible.id)}/passages/${book.usfm}.${chapter}?format=html&include_headings=true&include_notes=false`);
+    const p = (j && (j.data || j)) || {};
+    const parsed = yvParse(p.content || '');
+    return { ...parsed, bible };
+  }
+
   /* ---------- API publik ---------- */
   async function getStatus() {
+    if (YV.appKey) return { reachable: true, configured: true, provider: 'youversion', version: YV.abbreviation };
     try {
       const r = await fetchWithTimeout(`${LAI_CONFIG.proxyUrl}?action=status`, { headers: { Accept: 'application/json' } });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const j = await r.json();
       if (j && j.version) LAI_CONFIG.version = j.version;
-      return { reachable: true, configured: !!(j && j.configured), version: LAI_CONFIG.version };
+      return { reachable: true, configured: !!(j && j.configured), provider: 'lai', version: LAI_CONFIG.version };
     } catch (e) {
-      return { reachable: false, configured: false, version: LAI_CONFIG.version };
+      return { reachable: false, configured: false, provider: 'none', version: LAI_CONFIG.version };
     }
   }
 
@@ -238,7 +336,18 @@
     const base = { book: book.slug, bookName: book.name, chapter, fallbackTheme: book.theme };
     let error = '';
 
-    if (status && status.reachable && status.configured) {
+    if (status && status.provider === 'youversion') {
+      try {
+        const r = await yvChapter(book, chapter);
+        if (r.verses.length) {
+          const attribution = `${r.bible.title} (${r.bible.abbreviation})${r.bible.copyright ? ' — ' + r.bible.copyright : ''}. Teks ditampilkan melalui YouVersion Platform.`;
+          return { ...base, source: 'api', provider: 'youversion', title: r.title, verses: r.verses, attribution };
+        }
+        throw new Error('Konten pasal kosong dari YouVersion.');
+      } catch (e) {
+        error = e && e.name === 'AbortError' ? 'Waktu permintaan habis.' : (e && e.message) || 'Gagal memuat.';
+      }
+    } else if (status && status.reachable && status.configured) {
       try {
         const url = `${LAI_CONFIG.proxyUrl}?action=chapter&version=${encodeURIComponent(LAI_CONFIG.version)}&book=${encodeURIComponent(book.slug)}&chapter=${chapter}`;
         const r = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } });
@@ -246,7 +355,7 @@
         if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
         const n = normalize(j);
         if (n.verses.length) {
-          return { ...base, source: 'api', title: n.title, verses: n.verses };
+          return { ...base, source: 'api', provider: 'lai', title: n.title, verses: n.verses, attribution: LAI_CONFIG.attribution };
         }
         throw new Error('Format respons API tidak dikenali (lihat normalize() di lai-api.js).');
       } catch (e) {
@@ -271,5 +380,5 @@
     return { ...base, source: 'none', error, title: '', verses: [] };
   }
 
-  global.LAI = { CONFIG: LAI_CONFIG, BOOKS, SAMPLE, bookBySlug, getStatus, getChapter, normalize };
+  global.LAI = { CONFIG: LAI_CONFIG, YV, BOOKS, SAMPLE, bookBySlug, getStatus, getChapter, normalize, yvParse };
 })(window);

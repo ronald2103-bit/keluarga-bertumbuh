@@ -1,7 +1,7 @@
 /* Service worker Keluarga Bertumbuh: aplikasi tetap bisa dibuka saat offline + notifikasi pengingat.
    Naikkan VERSION setiap kali file aplikasi diperbarui agar pengguna mendapat versi terbaru. */
-const VERSION = 'kb-v2';
-const FILES = ['./', './index.html', './styles.css', './app.js', './lai-api.js', './family-features.js',
+const VERSION = 'kb-v3';
+const FILES = ['./', './index.html', './config.js', './styles.css', './app.js', './lai-api.js', './family-features.js',
   './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES))); self.skipWaiting(); });

@@ -104,13 +104,18 @@
     el.className = 'banner show';
     if (a.reachable && a.configured && ui.chapter && ui.chapter.source === 'api') {
       el.classList.add('ok');
-      el.innerHTML = `Terhubung ke <strong>Bible API LAI</strong> (${esc((a.version || 'tb').toUpperCase())}).`;
+      el.innerHTML = a.provider === 'youversion'
+        ? `Teks Alkitab ${esc((a.version || 'TB').toUpperCase())} dimuat melalui <strong>YouVersion Platform</strong>.`
+        : `Terhubung ke <strong>Bible API LAI</strong> (${esc((a.version || 'tb').toUpperCase())}).`;
+    } else if (a.provider === 'youversion') {
+      el.classList.add('warn');
+      el.innerHTML = `Teks dari YouVersion belum bisa dimuat${ui.chapter && ui.chapter.error ? `: <em>${esc(ui.chapter.error)}</em>` : ''}. Menampilkan data contoh bila tersedia.`;
     } else if (a.reachable && a.configured) {
       el.classList.add('warn');
       el.innerHTML = `API key LAI sudah diatur, tetapi pasal ini gagal dimuat${ui.chapter && ui.chapter.error ? `: <em>${esc(ui.chapter.error)}</em>` : ''}. Menampilkan data contoh bila tersedia.`;
     } else if (a.reachable) {
       el.classList.add('warn');
-      el.innerHTML = '<strong>Mode pratinjau.</strong> API key LAI belum diatur di server, jadi teks pasal memakai parafrase contoh (bukan teks TB). Lihat README bagian "Memasukkan API key LAI".';
+      el.innerHTML = '<strong>Mode pratinjau.</strong> Sumber teks Alkitab belum diatur (app key YouVersion di <code>config.js</code> atau API key LAI di server), jadi teks pasal memakai parafrase contoh, bukan teks TB.';
     } else {
       el.classList.add('warn');
       el.innerHTML = '<strong>Mode pratinjau.</strong> Proxy Bible API belum berjalan (<code>api/lai.php</code> tidak terjangkau). Semua fitur tetap bisa dicoba dengan data contoh.';
@@ -133,6 +138,7 @@
     ui.loading = false;
     buildDevotion();
     renderBanner();
+    $('#footerAttribution').textContent = ui.chapter.source === 'api' && ui.chapter.attribution ? ui.chapter.attribution : L.CONFIG.attribution;
     renderReading();
     renderDevotion();
     renderPrayer();
@@ -195,7 +201,7 @@
       }).join('');
     }
     $('#attribution').textContent = ch.source === 'api'
-      ? L.CONFIG.attribution
+      ? ch.attribution || L.CONFIG.attribution
       : 'Parafrase contoh dibuat khusus untuk pratinjau aplikasi. Teks Alkitab resmi akan ditampilkan melalui Bible API LAI sesuai lisensi.';
 
     const btn = $('#markDone');
@@ -483,7 +489,7 @@
   function renderAll() {
     document.body.classList.toggle('kid', Store.state.settings.kidMode);
     $('#kidToggle').checked = Store.state.settings.kidMode;
-    $('#footerAttribution').textContent = L.CONFIG.attribution;
+    $('#footerAttribution').textContent = ui.chapter && ui.chapter.source === 'api' && ui.chapter.attribution ? ui.chapter.attribution : L.CONFIG.attribution;
     renderHeader();
     renderMembers();
     renderProgress();

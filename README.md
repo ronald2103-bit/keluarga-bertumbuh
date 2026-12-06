@@ -51,6 +51,17 @@ Alternatif dengan PHP: `cd www && LAI_API_KEY=... php -S localhost:8000`.
 
 Setelah mengubah file di `www/`, naikkan `VERSION` di `www/sw.js` (misalnya `kb-v2`) agar perangkat pengguna mengambil versi terbaru.
 
+## 3a. Sumber teks TB gratis: YouVersion Platform (disarankan)
+
+YouVersion Platform gratis untuk pelayanan non-komersial (aplikasi ini dibagikan gratis untuk jemaat GPIB Eirene).
+
+1. Daftar di https://platform.youversion.com, buat aplikasi, salin **App Key**.
+2. Isi di `www/config.js`: `youversionAppKey: 'APP-KEY-ANDA'`. App key YouVersion bukan rahasia — memang dipakai langsung dari browser/HP — jadi aman berada di file ini.
+3. Biarkan `youversionBibleId: null`: aplikasi otomatis mencari versi "TB" berbahasa Indonesia yang diizinkan untuk app key Anda. Bila TB tidak muncul, banner di aplikasi menampilkan versi Indonesia yang tersedia; TB baru bisa dipakai bila LAI mengizinkannya di YouVersion Platform.
+4. Unggah ulang `config.js` ke hosting.
+
+Urutan sumber teks: YouVersion (bila app key diisi) → Bible API LAI lewat `api/lai.php` (bila key LAI diatur) → parafrase contoh pratinjau. Atribusi hak cipta diambil dari data versi YouVersion dan tampil di bawah bacaan.
+
 ## 3. Memasukkan API key LAI
 
 API key **hanya** disimpan di server. Browser dan APK memanggil `api/lai.php`, lalu server meneruskan permintaan ke
