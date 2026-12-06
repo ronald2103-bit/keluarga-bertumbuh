@@ -52,6 +52,29 @@
       <dl class="hero-stats" id="heroStats"></dl>
     </section>
 
+    <aside class="app-download" id="appDownload" aria-label="Unduh aplikasi Android">
+      <div class="app-download-text">
+        <strong>Pakai di HP Android</strong>
+        <span>Pasang aplikasi Keluarga Bertumbuh: pengingat harian, buka TB di aplikasi Alkitab, dan tetap bisa dibuka tanpa internet.</span>
+      </div>
+      <div class="app-download-actions">
+        <a class="btn primary" id="apkLink" href="https://github.com/ronald2103-bit/keluarga-bertumbuh/releases/latest/download/keluarga-bertumbuh.apk" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Unduh APK Android
+        </a>
+        <details class="install-help">
+          <summary>Cara memasang</summary>
+          <ol>
+            <li>Tekan <strong>Unduh APK Android</strong> di HP Android.</li>
+            <li>Buka file <em>keluarga-bertumbuh.apk</em> dari notifikasi atau folder Download.</li>
+            <li>Bila muncul peringatan, pilih <strong>Setelan → Izinkan dari sumber ini</strong>, lalu kembali dan tekan <strong>Instal</strong>.</li>
+            <li>Untuk membaca TB tanpa internet, pasang juga aplikasi <a href="https://play.google.com/store/apps/details?id=yuku.alkitab" rel="noopener">Alkitab</a> dari Google Play.</li>
+          </ol>
+          <p class="small muted">Aplikasi ini khusus untuk jemaat GPIB Eirene dan dibagikan gratis. Di iPhone, pakai versi web ini lalu pilih <em>Bagikan → Tambahkan ke Layar Utama</em>.</p>
+        </details>
+      </div>
+    </aside>
+
     <div class="banner" id="apiBanner" role="status"></div>
 
     <div class="grid">
@@ -220,7 +243,8 @@
       <p><strong>Keluarga Bertumbuh</strong> — bertumbuh bersama dalam firman, doa, dan syukur.</p>
       <p class="small" id="footerAttribution"></p>
       <p class="small">Data keluarga, doa, dan catatan tersimpan hanya di perangkat ini (localStorage).
-        <button class="btn link small" type="button" data-action="export">Unduh cadangan data</button></p>
+        <button class="btn link small" type="button" data-action="export">Unduh cadangan data</button>
+        · <a class="small" href="https://github.com/ronald2103-bit/keluarga-bertumbuh/releases/latest/download/keluarga-bertumbuh.apk" rel="noopener" data-hide-native>Unduh APK Android</a></p>
       <p class="small">© <span id="year"></span> Keluarga Bertumbuh. Teks Alkitab adalah hak cipta pemiliknya dan digunakan sesuai lisensi.</p>
     </div>
   </footer>

@@ -553,6 +553,7 @@
   /* ---------- Render semua ---------- */
   function renderAll() {
     document.body.classList.toggle('kid', Store.state.settings.kidMode);
+    document.body.classList.toggle('native', isNative);
     $('#kidToggle').checked = Store.state.settings.kidMode;
     $('#footerAttribution').textContent = ui.chapter && ui.chapter.source === 'api' && ui.chapter.attribution ? ui.chapter.attribution : L.CONFIG.attribution;
     renderHeader();

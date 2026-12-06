@@ -138,6 +138,20 @@ body.kid .topbar { background: rgba(255, 247, 234, .9); }
 .hero-stats dt { font-size: .78rem; color: var(--muted); font-weight: 600; }
 .hero-stats dd { margin: 0; font-size: 1.4rem; font-weight: 800; color: var(--teal-700); font-variant-numeric: tabular-nums; }
 
+/* ---------- Unduh APK ---------- */
+.app-download { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  background: linear-gradient(120deg, var(--teal-50), var(--card) 70%); border: 1px solid var(--teal-100);
+  border-radius: var(--radius); padding: 14px 18px; margin: 0 0 14px; }
+.app-download-text { display: grid; gap: 2px; flex: 1 1 320px; }
+.app-download-text strong { color: var(--teal-700); font-size: 1.05rem; }
+.app-download-text span { color: var(--muted); font-size: .92rem; }
+.app-download-actions { display: grid; gap: 6px; justify-items: end; }
+.install-help summary { cursor: pointer; font-weight: 700; color: var(--teal-700); font-size: .9rem; text-align: right; }
+.install-help ol { margin: 8px 0 6px; padding-left: 1.2em; font-size: .92rem; max-width: 420px; }
+.install-help[open] { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+body.native .app-download, body.native [data-hide-native] { display: none !important; }
+@media (max-width: 680px) { .app-download-actions { justify-items: stretch; width: 100%; } .install-help summary { text-align: left; } }
+
 /* ---------- Banner ---------- */
 .banner { border-radius: var(--radius-sm); padding: 12px 16px; margin: 4px 0 18px; font-size: .93rem; display: none; border: 1px solid; }
 .banner.show { display: block; }

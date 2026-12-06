@@ -79,12 +79,11 @@ jobs:
         with:
           name: keluarga-bertumbuh-apk
           path: keluarga-bertumbuh.apk
-      - name: Terbitkan Release
-        if: env.SIGNED == 'true'
+      - name: Terbitkan Release (alamat unduhan untuk jemaat)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Keluarga Bertumbuh 1.0.${{ github.run_number }}
-          body: Pembaruan aplikasi Keluarga Bertumbuh. Unduh keluarga-bertumbuh.apk lalu instal di atas versi lama; data keluarga tetap tersimpan.
+          body: Aplikasi Keluarga Bertumbuh untuk jemaat GPIB Eirene. Unduh keluarga-bertumbuh.apk lalu instal (izinkan instal dari sumber ini bila diminta).
           files: keluarga-bertumbuh.apk
           make_latest: true
