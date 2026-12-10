@@ -173,7 +173,7 @@
       Store.update((s) => {
         const t = dateKey();
         s.plan.done = true;
-        s.history = s.history.filter((h) => h.date !== t);
+        s.history = s.history.filter((h) => h.date !== t || h.imported);
         s.history.push({
           date: t,
           book: info.book,
@@ -189,7 +189,24 @@
       Store.update((s) => {
         const t = dateKey();
         s.plan.done = false;
-        s.history = s.history.filter((h) => h.date !== t);
+        s.history = s.history.filter((h) => h.date !== t || h.imported);
+      });
+    },
+    /** Menambahkan bacaan sebelum memakai aplikasi. rows: [{date, book, bookName, chapter, title, theme}] */
+    importPast(rows, opts = {}) {
+      Store.update((s) => {
+        const ids = opts.allMembers ? s.members.map((m) => m.id) : [];
+        rows.forEach((r) => {
+          s.history = s.history.filter((h) => !(h.imported && h.date === r.date && h.book === r.book && h.chapter === r.chapter));
+          s.history.push({ date: r.date, book: r.book, bookName: r.bookName, chapter: r.chapter, title: r.title || '', theme: r.theme || '', members: ids, imported: true });
+          if (ids.length) s.memberReads[r.date] = [...new Set([...(s.memberReads[r.date] || []), ...ids])];
+        });
+      });
+    },
+    removeHistory(date, book, chapter) {
+      Store.update((s) => {
+        s.history = s.history.filter((h) => !(h.date === date && h.book === book && String(h.chapter) === String(chapter)));
+        if (date === dateKey() && !s.history.some((h) => h.date === date && !h.imported)) s.plan.done = false;
       });
     },
     streak() {
@@ -397,15 +414,37 @@
         }
       }
 
-      const summary = kid ? ch.kidSummary || th.kidSummary : ch.summary || th.summary;
-      const questions = (kid ? th.kidQuestions : th.questions).map(fill);
-      const prayer = [...(kid ? th.kidPrayer : th.prayer).map(fill), CLOSING];
+      const focus = ch.focus || '';
+      const n = Number(ch.chapter) || 0;
+      let summary = kid ? ch.kidSummary || th.kidSummary : ch.summary || th.summary;
+      if (focus && !(kid ? ch.kidSummary : ch.summary)) {
+        summary = kid ? `Hari ini kita belajar tentang ${focus}. ${th.kidSummary}` : `${ref} mengajak kita merenungkan ${focus}. ${th.summary}`;
+      }
+
+      const themeQs = (kid ? th.kidQuestions : th.questions).map(fill);
+      const questions = focus
+        ? [kid ? `Apa yang kamu ingat dari bacaan tentang ${focus}?` : `Apa yang ${ref} ajarkan kepada kita tentang ${focus}?`, ...themeQs.slice(1)]
+        : themeQs;
+
+      // Doa mengikuti pasal hari ini: kalimat khusus pasal + tema + (di app.js) pokok doa & nama anggota.
+      const base = (kid ? th.kidPrayer : th.prayer).map(fill);
+      if (focus) {
+        const lines = kid
+          ? [`Tuhan, hari ini kami belajar tentang ${focus}. Tolong kami mengingat dan melakukannya.`,
+             `Terima kasih untuk bacaan ${ref} tentang ${focus}. Bantu kami hidup seperti yang Engkau ajarkan.`,
+             `Tuhan, lewat ${ref} kami belajar tentang ${focus}. Ajari kami menurut kepada-Mu.`]
+          : [`Hari ini kami belajar dari ${ref} tentang ${focus}. Tanamkanlah firman ini dalam hati kami.`,
+             `Terima kasih untuk bacaan ${ref} tentang ${focus}. Tolong kami menghidupinya di rumah, sekolah, dan tempat kerja.`,
+             `Lewat ${ref} Engkau mengingatkan kami tentang ${focus}. Ubahlah kami supaya semakin hidup sesuai kehendak-Mu.`];
+        base.splice(1, 0, lines[n % 3]);
+      }
+      const prayer = [...base, CLOSING];
 
       return {
         ref,
         theme,
         themeLabel: th.label,
-        title: ch.title || th.label,
+        title: ch.infoTitle || ch.title || th.label,
         summary,
         keyVerse: keyVerse ? { ref: `${ref}:${keyVerse.num}`, num: keyVerse.num, text: keyVerse.text } : null,
         questions,

@@ -119,9 +119,20 @@
           <h2 id="progressTitle">Pekan ini</h2>
           <ol class="week" id="weekDots" aria-label="Bacaan Senin sampai Minggu"></ol>
           <div class="mini-stats" id="progressStats"></div>
+          <details class="history" id="calendarBox">
+            <summary>Ceklis harian</summary>
+            <div class="cal-head">
+              <button class="icon-btn" type="button" data-action="cal-prev" aria-label="Bulan sebelumnya">‹</button>
+              <strong id="calTitle"></strong>
+              <button class="icon-btn" type="button" data-action="cal-next" aria-label="Bulan berikutnya">›</button>
+            </div>
+            <div class="cal" id="calGrid" role="grid"></div>
+            <p class="small muted" id="calSummary"></p>
+          </details>
           <details class="history">
             <summary>Riwayat bacaan</summary>
             <ol id="historyList" class="history-list"></ol>
+            <button class="btn link small" type="button" data-action="open-past">+ Tambah bacaan sebelum memakai aplikasi</button>
           </details>
         </section>
 
@@ -278,6 +289,31 @@
         <p class="muted small">Satu pasal per hari. Bila hari ini belum selesai, pasal yang sama tetap menunggu besok.</p>
       </fieldset>
 
+      <fieldset id="pastBox">
+        <legend>Bacaan sebelum memakai aplikasi</legend>
+        <p class="muted small">Sudah mulai membaca sebelum ada aplikasi ini? Isi kitab dan pasalnya, lalu centang hari-hari yang sudah dibaca. Bacaan ini masuk ke riwayat dan progres.</p>
+        <div class="row">
+          <label class="field"><span>Kitab</span><select id="pastBook"></select></label>
+          <label class="field"><span>Dari pasal</span><input id="pastFrom" type="number" min="1" value="1"></label>
+          <label class="field"><span>Sampai pasal</span><input id="pastTo" type="number" min="1" value="1"></label>
+          <label class="field"><span>Mulai membaca tanggal</span><input id="pastStart" type="date"></label>
+        </div>
+        <button class="btn soft" type="button" data-action="past-build">Buat ceklis harian</button>
+        <div id="pastList" hidden>
+          <div class="row between past-tools">
+            <span class="small muted" id="pastCount"></span>
+            <span>
+              <button class="btn link small" type="button" data-action="past-all">Centang semua</button> ·
+              <button class="btn link small" type="button" data-action="past-none">Kosongkan</button>
+            </span>
+          </div>
+          <ul class="past-rows" id="pastRows"></ul>
+          <label class="check"><input type="checkbox" id="pastAllMembers" checked> Semua anggota keluarga ikut membaca</label>
+          <label class="check"><input type="checkbox" id="pastContinue" checked> Lanjutkan rencana baca dari pasal berikutnya</label>
+          <button class="btn primary" type="button" data-action="past-save">Simpan ke riwayat</button>
+        </div>
+      </fieldset>
+
       <fieldset>
         <legend>Alkitab offline</legend>
         <p class="muted small" id="offlineStatus">Belum ada teks Alkitab tersimpan di perangkat ini.</p>
@@ -328,6 +364,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
+  <script src="bacaan-data.js"></script>
   <script src="lai-api.js"></script>
   <script src="family-features.js"></script>
   <script src="app.js"></script>

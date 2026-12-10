@@ -233,6 +233,30 @@ body.kid .scripture { font-size: 1.18rem; }
 .history-list li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
 .history-list time { color: var(--muted); font-size: .82rem; white-space: nowrap; }
 
+/* ---------- Ceklis harian (kalender) ---------- */
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 6px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal .dow { font-size: .7rem; font-weight: 800; color: var(--muted); padding: 2px 0; }
+.cal .day { aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; font-size: .8rem; font-weight: 700; background: var(--cream); color: var(--muted); position: relative; }
+.cal .day.read { background: var(--teal); color: #fff; }
+.cal .day.read::after { content: "✓"; position: absolute; right: 3px; top: 1px; font-size: .6rem; }
+.cal .day.past-read { background: var(--teal-100); color: var(--teal-700); }
+.cal .day.today { outline: 2px solid var(--coral); outline-offset: -2px; }
+.cal .day.future { opacity: .45; }
+.cal .blank-day { visibility: hidden; }
+.history-list .hist-del { margin-left: 6px; }
+.history-list .tag { margin-left: 4px; }
+
+/* ---------- Bacaan sebelumnya ---------- */
+.past-rows { list-style: none; margin: 8px 0; padding: 0; max-height: 280px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.past-rows li { display: grid; grid-template-columns: auto 150px 1fr; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.past-rows li:last-child { border-bottom: 0; }
+.past-rows input[type=date] { min-height: 34px; padding: 4px 8px; font-size: .85rem; }
+.past-rows input[type=checkbox], .check input { width: 20px; height: 20px; accent-color: var(--teal); }
+.check { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: .9rem; margin: 6px 0; }
+.past-tools { margin-top: 10px; }
+@media (max-width: 680px) { .past-rows li { grid-template-columns: auto 1fr; } .past-rows li .past-ref { grid-column: 2; } }
+
 /* ---------- Members ---------- */
 .members { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
 .member { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--cream); }

@@ -51,6 +51,12 @@ Alternatif dengan PHP: `cd www && LAI_API_KEY=... php -S localhost:8000`.
 
 Setelah mengubah file di `www/`, naikkan `VERSION` di `www/sw.js` (misalnya `kb-v2`) agar perangkat pengguna mengambil versi terbaru.
 
+## 3d. Renungan & doa per pasal, bacaan sebelumnya, ceklis harian
+
+- `www/bacaan-data.js` berisi bahan renungan untuk setiap pasal di 11 kitab rencana baca (351 pasal): judul, tema, pokok bacaan, dan referensi ayat utama — tulisan sendiri, tanpa teks Alkitab. Renungan, pertanyaan diskusi, dan **doa bersama** disusun dari bahan ini, jadi berubah setiap hari mengikuti pasal yang dibaca, menyebut nama keluarga dan setiap anggota, serta memasukkan pokok doa keluarga yang masih aktif.
+- *Atur keluarga → Bacaan sebelum memakai aplikasi*: pilih kitab dan pasal yang sudah dibaca, tanggal mulai, lalu **Buat ceklis harian**. Hapus centang untuk hari yang terlewat atau ubah tanggalnya, lalu **Simpan ke riwayat**. Rencana baca otomatis dilanjutkan dari pasal berikutnya.
+- Kartu progres punya **Ceklis harian** (kalender per bulan): hijau tua = dicatat di aplikasi, hijau muda = bacaan sebelum aplikasi. Entri riwayat yang salah bisa dihapus.
+
 ## 3c. Baca TB di aplikasi Alkitab (offline, tanpa menyimpan teks TB)
 
 Tombol **"Baca … (TB) di aplikasi Alkitab"** membuka pasal hari ini di aplikasi Alkitab (Yuku, `yuku.alkitab`) yang sudah berisi TB dan bisa dibaca tanpa internet. Aplikasi ini memakai jalur resmi dari pengembang Alkitab: intent `yuku.alkitab.action.VIEW` dengan extra integer `ari` (`ari = idKitab << 16 | pasal << 8 | ayat`; lihat `docs/developer/opening-verses.md` di repo yukuku/androidbible). Teks TB tampil di aplikasi Alkitab itu sendiri, jadi Keluarga Bertumbuh tidak menyimpan atau menyebarkan teks TB.

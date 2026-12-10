@@ -177,6 +177,12 @@
     const blessing = kid
       ? `Tuhan, jagalah ${names} ya. Kami sayang Engkau.`
       : `Berkatilah ${names}, supaya ${label} terus bertumbuh bersama di dalam Engkau.`;
+    const requests = Prayers.list().filter((p) => p.status === 'aktif').slice(0, 6).map((p) => p.text.replace(/[.\s]+$/, ''));
+    if (requests.length) {
+      d.prayer.splice(d.prayer.length - 1, 0, kid
+        ? `Tuhan, kami juga berdoa untuk ${joinNames(requests)}.`
+        : `Kami juga membawa pokok doa ${label}: ${joinNames(requests)}. Engkau tahu yang terbaik.`);
+    }
     d.prayer.splice(d.prayer.length - 1, 0, blessing);
     d.questions = d.questions.map((q) => (fam() ? q.replace(/keluarga kita/gi, `Keluarga ${fam()}`) : q));
     ui.devotion = d;
@@ -197,7 +203,7 @@
     }
     const ch = ui.chapter;
     const d = ui.devotion;
-    $('#readingSub').textContent = `${ch.title || d.title} · Tema: ${d.themeLabel} · Pasal ${p.chapter} dari ${book.chapters}`;
+    $('#readingSub').textContent = `${ch.infoTitle || ch.title || d.title} · Tema: ${d.themeLabel} · Pasal ${p.chapter} dari ${book.chapters}`;
 
     note.hidden = true;
 
@@ -227,6 +233,105 @@
     btn.setAttribute('aria-pressed', String(p.done));
   }
 
+  /* ---------- Ceklis harian (kalender bulan) ---------- */
+  const fmtMonth = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' });
+  function renderCalendar() {
+    if (!ui.calMonth) { const n = new Date(); ui.calMonth = new Date(n.getFullYear(), n.getMonth(), 1); }
+    const m = ui.calMonth;
+    const today = dateKey();
+    const byDate = {};
+    Store.state.history.forEach((h) => { (byDate[h.date] = byDate[h.date] || []).push(h); });
+    $('#calTitle').textContent = fmtMonth.format(m);
+    const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    const lead = (m.getDay() + 6) % 7; // Senin di kolom pertama
+    const cells = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => `<span class="dow">${d}</span>`);
+    for (let i = 0; i < lead; i++) cells.push('<span class="day blank-day"></span>');
+    let count = 0;
+    for (let d = 1; d <= days; d++) {
+      const k = dateKey(new Date(m.getFullYear(), m.getMonth(), d));
+      const list = byDate[k] || [];
+      if (list.length) count++;
+      const allPast = list.length && list.every((h) => h.imported);
+      const cls = ['day', list.length ? (allPast ? 'past-read' : 'read') : '', k === today ? 'today' : '', k > today ? 'future' : ''].join(' ');
+      const label = list.length ? `${d}: ${list.map((h) => `${h.bookName} ${h.chapter}`).join(', ')}` : `${d}: belum ada bacaan`;
+      cells.push(`<span class="${cls}" title="${esc(label)}" aria-label="${esc(label)}">${d}</span>`);
+    }
+    $('#calGrid').innerHTML = cells.join('');
+    $('#calSummary').textContent = `${count} hari membaca di bulan ini. Hijau tua: dicatat di aplikasi · hijau muda: bacaan sebelum aplikasi.`;
+  }
+
+  /* ---------- Bacaan sebelum memakai aplikasi ---------- */
+  function openPast() {
+    const p = Store.state.plan;
+    $('#pastBook').innerHTML = L.BOOKS.map((b) => `<option value="${b.slug}">${esc(b.name)}</option>`).join('');
+    $('#pastBook').value = p.book;
+    const to = Math.max(1, p.chapter - 1);
+    $('#pastFrom').value = 1;
+    $('#pastTo').value = to;
+    $('#pastStart').value = F.addDays(dateKey(), -to);
+    $('#pastList').hidden = true;
+    openSettings();
+    setTimeout(() => $('#pastBox').scrollIntoView({ block: 'start', behavior: 'smooth' }), 80);
+  }
+  /** Tanggal mulai bawaan: pasal terakhir jatuh pada hari kemarin. */
+  function defaultPastStart() {
+    const from = Math.max(1, parseInt($('#pastFrom').value, 10) || 1);
+    const to = Math.max(from, parseInt($('#pastTo').value, 10) || from);
+    return F.addDays(dateKey(), -(to - from + 1));
+  }
+  function buildPastRows() {
+    const book = L.bookBySlug($('#pastBook').value);
+    let from = Math.max(1, parseInt($('#pastFrom').value, 10) || 1);
+    let to = Math.min(book.chapters, Math.max(from, parseInt($('#pastTo').value, 10) || from));
+    from = Math.min(from, to);
+    $('#pastFrom').value = from;
+    $('#pastTo').value = to;
+    if (!ui.pastStartTouched || !$('#pastStart').value) $('#pastStart').value = defaultPastStart();
+    const start = $('#pastStart').value;
+    const rows = [];
+    for (let c = from; c <= to; c++) {
+      const date = F.addDays(start, c - from);
+      const info = L.chapterInfo(book.slug, c);
+      rows.push(`<li data-chapter="${c}">
+        <input type="checkbox" class="past-check" checked aria-label="${esc(book.name)} ${c} sudah dibaca">
+        <input type="date" class="past-date" value="${date}" max="${dateKey()}" aria-label="Tanggal membaca ${esc(book.name)} ${c}">
+        <span class="past-ref"><strong>${esc(book.name)} ${c}</strong>${info.title ? ` <span class="muted small">· ${esc(info.title)}</span>` : ''}</span></li>`);
+    }
+    $('#pastRows').innerHTML = rows.join('');
+    $('#pastCount').textContent = `${to - from + 1} pasal · satu pasal per hari mulai ${shortDate(start)}. Ubah tanggal atau hapus centang bila ada hari yang terlewat.`;
+    $('#pastList').hidden = false;
+  }
+  function savePast() {
+    const book = L.bookBySlug($('#pastBook').value);
+    const today = dateKey();
+    const rows = [...document.querySelectorAll('#pastRows li')]
+      .filter((li) => $('.past-check', li).checked)
+      .map((li) => {
+        const c = Number(li.dataset.chapter);
+        const info = L.chapterInfo(book.slug, c);
+        const date = $('.past-date', li).value || today;
+        return { date: date > today ? today : date, book: book.slug, bookName: book.name, chapter: c, title: info.title, theme: info.theme };
+      });
+    if (!rows.length) { toast('Belum ada hari yang dicentang.'); return; }
+    Plan.importPast(rows, { allMembers: $('#pastAllMembers').checked });
+    const last = Math.max(...rows.map((r) => r.chapter));
+    let moved = '';
+    if ($('#pastContinue').checked && !Store.state.plan.done) {
+      if (last < book.chapters) {
+        Plan.setBook(book.slug, last + 1);
+        moved = ` Rencana baca dilanjutkan dari ${book.name} ${last + 1}.`;
+      } else {
+        const next = L.BOOKS[(L.BOOKS.indexOf(book) + 1) % L.BOOKS.length];
+        Plan.setBook(next.slug, 1);
+        moved = ` Rencana baca dilanjutkan dari ${next.name} 1.`;
+      }
+      loadChapter();
+    }
+    $('#pastList').hidden = true;
+    renderAll();
+    toast(`${rows.length} pasal ditambahkan ke riwayat.${moved}`);
+  }
+
   /* ---------- Progres & anggota ---------- */
   function renderProgress() {
     $('#weekDots').innerHTML = Reports.weekDots().map((d) => `
@@ -239,9 +344,11 @@
       <div><strong>${w.chapters}</strong><span>pasal / 7 hari</span></div>
       <div><strong>${w.streak}</strong><span>hari beruntun</span></div>
       <div><strong>${Store.state.history.length}</strong><span>total pasal</span></div>`;
-    const hist = [...Store.state.history].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
+    const hist = [...Store.state.history].sort((a, b) => b.date.localeCompare(a.date) || b.chapter - a.chapter).slice(0, 60);
+    renderCalendar();
     $('#historyList').innerHTML = hist.length
-      ? hist.map((h) => `<li><span>${esc(h.bookName)} ${h.chapter}${h.theme ? ` · <span class="muted">${esc(Devotion.themeLabel(h.theme))}</span>` : ''}</span><time datetime="${h.date}">${esc(shortDate(h.date))}</time></li>`).join('')
+      ? hist.map((h) => `<li><span>${esc(h.bookName)} ${h.chapter}${h.theme ? ` · <span class="muted">${esc(Devotion.themeLabel(h.theme))}</span>` : ''}${h.imported ? '<span class="tag">sebelum aplikasi</span>' : ''}</span>
+          <span><time datetime="${h.date}">${esc(shortDate(h.date))}</time><button class="del hist-del" type="button" data-action="history-delete" data-date="${h.date}" data-book="${esc(h.book)}" data-chapter="${h.chapter}" aria-label="Hapus ${esc(h.bookName)} ${h.chapter} dari riwayat">✕</button></span></li>`).join('')
       : '<li class="empty-li">Belum ada riwayat. Tandai bacaan pertama hari ini!</li>';
   }
 
@@ -277,6 +384,7 @@
 
   /* ---------- Doa ---------- */
   function renderPrayer() {
+    buildDevotion(); // doa selalu mengikuti pasal, nama keluarga, dan pokok doa terbaru
     const d = ui.devotion;
     if (d) {
       $('#prayerTitle').textContent = fam() ? `Doa Keluarga ${fam()} · ${d.themeLabel}` : `Doa bersama · ${d.themeLabel}`;
@@ -471,7 +579,14 @@
     $('#settingsChapter').value = s.plan.chapter;
     $('#settingsChapter').max = L.bookBySlug(s.plan.book).chapters;
     const dlg = $('#settingsDialog');
+    if (!$('#pastBook').options.length) {
+      $('#pastBook').innerHTML = L.BOOKS.map((b) => `<option value="${b.slug}">${esc(b.name)}</option>`).join('');
+      $('#pastBook').value = s.plan.book;
+      $('#pastTo').value = Math.max(1, s.plan.chapter - 1);
+      $('#pastStart').value = F.addDays(dateKey(), -Math.max(1, s.plan.chapter - 1));
+    }
     renderOfflineStatus();
+    if (dlg.open) return;
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
   function applySettings() {
@@ -679,6 +794,9 @@
     });
 
     $('#openSettings').addEventListener('click', openSettings);
+    ['#pastFrom', '#pastTo'].forEach((sel) => $(sel).addEventListener('input', () => { if (!ui.pastStartTouched) $('#pastStart').value = defaultPastStart(); }));
+    $('#pastBook').addEventListener('change', () => { $('#pastTo').max = L.bookBySlug($('#pastBook').value).chapters; });
+    $('#pastStart').addEventListener('input', () => { ui.pastStartTouched = true; });
     $('#welcomeName').addEventListener('input', (e) => { $('#welcomePreview').textContent = greetingFor(e.target.value); });
     $('#welcomeDialog').addEventListener('close', closeWelcome);
     $('#familyName').addEventListener('input', (e) => { $('#settingsTitle').textContent = cleanFam(e.target.value) ? `Pengaturan Keluarga ${cleanFam(e.target.value)}` : 'Pengaturan keluarga'; });
@@ -709,6 +827,30 @@
       switch (t.dataset.action) {
         case 'open-settings':
           openSettings();
+          break;
+        case 'open-past':
+          openPast();
+          break;
+        case 'past-build':
+          buildPastRows();
+          break;
+        case 'past-all':
+        case 'past-none':
+          document.querySelectorAll('#pastRows .past-check').forEach((c) => { c.checked = t.dataset.action === 'past-all'; });
+          break;
+        case 'past-save':
+          savePast();
+          break;
+        case 'history-delete':
+          if (confirm(`Hapus ${t.closest('li').querySelector('span').textContent.trim().split(' ·')[0]} (${shortDate(t.dataset.date)}) dari riwayat?`)) {
+            Plan.removeHistory(t.dataset.date, t.dataset.book, t.dataset.chapter);
+            renderAll();
+          }
+          break;
+        case 'cal-prev':
+        case 'cal-next':
+          ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth() + (t.dataset.action === 'cal-next' ? 1 : -1), 1);
+          renderCalendar();
           break;
         case 'offline-import':
           importOffline();

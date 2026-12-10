@@ -392,6 +392,16 @@
     return { ...parsed, bible };
   }
 
+  /* ---------- Bahan renungan per pasal (bacaan-data.js) ---------- */
+  const THEME_CODES = { K: 'kasih', A: 'pengampunan', I: 'iman', S: 'syukur', C: 'penciptaan', T: 'terang', F: 'firman', P: 'panggilan', H: 'pengharapan', D: 'damai' };
+  function chapterInfo(slug, chapter) {
+    const list = (global.KB_BACAAN || {})[slug] || [];
+    const row = list[chapter - 1];
+    if (!row) return {};
+    const [title, code, focus, keyRef] = row.split('|');
+    return { title, theme: THEME_CODES[code], focus, keyRef: keyRef || '' };
+  }
+
   /* ---------- API publik ---------- */
   async function getStatus() {
     if (YV.appKey) return { reachable: true, configured: true, provider: 'youversion', version: YV.abbreviation };
@@ -408,7 +418,8 @@
 
   async function getChapter(bookSlug, chapter, status) {
     const book = bookBySlug(bookSlug);
-    const base = { book: book.slug, bookName: book.name, chapter, fallbackTheme: book.theme };
+    const info = chapterInfo(book.slug, chapter);
+    const base = { book: book.slug, bookName: book.name, chapter, fallbackTheme: book.theme, focus: info.focus || '', infoTitle: info.title || '', theme: info.theme, keyRef: info.keyRef };
     let error = '';
 
     const off = await Offline.chapter(book.slug, chapter);
@@ -452,15 +463,15 @@
         source: 'reference',
         error,
         title: s.title,
-        theme: s.theme,
-        keyRef: s.keyRef,
+        theme: s.theme || base.theme,
+        keyRef: s.keyRef || base.keyRef,
         summary: s.summary,
         kidSummary: s.kidSummary,
         verses: []
       };
     }
-    return { ...base, source: 'none', error, title: '', verses: [] };
+    return { ...base, source: 'none', error, title: base.infoTitle, verses: [] };
   }
 
-  global.LAI = { CONFIG: LAI_CONFIG, YV, Offline, BOOKS, SAMPLE, bookBySlug, getStatus, getChapter, normalize, yvParse };
+  global.LAI = { CONFIG: LAI_CONFIG, YV, Offline, chapterInfo, BOOKS, SAMPLE, bookBySlug, getStatus, getChapter, normalize, yvParse };
 })(window);
