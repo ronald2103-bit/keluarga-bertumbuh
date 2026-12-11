@@ -6,10 +6,10 @@
   <title>Keluarga Bertumbuh</title>
   <meta name="description" content="Baca Alkitab dan berdoa bersama keluarga, satu pasal setiap hari.">
   <meta name="theme-color" content="#1f7a74">
-  <meta name="app-version" content="kb-v10">
+  <meta name="app-version" content="kb-v11">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=kb-v10">
+  <link rel="stylesheet" href="styles.css?v=kb-v11">
 </head>
 <body>
   <a class="skip" href="#main">Lewati ke konten</a>
@@ -246,6 +246,23 @@
         <button class="btn soft" id="reminderBtn" type="button">Aktifkan pengingat</button>
         <p class="muted small" id="reminderStatus"></p>
       </section>
+      <!-- ===== Persembahan (QRIS resmi dari gpib-eirene.org) ===== -->
+      <section class="card offering" id="persembahan" aria-labelledby="offeringTitle">
+        <div class="offering-qr">
+          <img src="https://gpib-eirene.org/wp-content/plugins/eirene-warta/assets/qris-gpib-eirene.png" alt="QRIS persembahan GPIB Jemaat EIRENE" loading="lazy" width="200" height="200">
+        </div>
+        <div class="offering-text">
+          <p class="eyebrow">Persembahan</p>
+          <h2 id="offeringTitle">Dukung pelayanan GPIB Jemaat Eirene</h2>
+          <p>Pindai QRIS ini dengan aplikasi bank atau dompet digital Anda. Pastikan nama penerima <strong>GPIB EIRENE JAKARTA</strong>.</p>
+          <p class="muted small">Di HP yang sama: ambil tangkapan layar, lalu pilih gambar QRIS dari galeri di aplikasi bank/e-wallet Anda.</p>
+          <div class="actions">
+            <a class="btn soft" href="https://gpib-eirene.org/wp-content/plugins/eirene-warta/assets/qris-gpib-eirene.png" target="_blank" rel="noopener" download="QRIS-GPIB-Eirene.png" data-hide-native>Simpan gambar QRIS</a>
+            <a class="btn ghost" href="https://gpib-eirene.org/" target="_blank" rel="noopener" data-hide-native>Info persembahan lainnya</a>
+          </div>
+        </div>
+      </section>
+
     </div>
   </main>
 
@@ -364,10 +381,10 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="config.js?v=kb-v10"></script>
-  <script src="bacaan-data.js?v=kb-v10"></script>
-  <script src="lai-api.js?v=kb-v10"></script>
-  <script src="family-features.js?v=kb-v10"></script>
-  <script src="app.js?v=kb-v10"></script>
+  <script src="config.js?v=kb-v11"></script>
+  <script src="bacaan-data.js?v=kb-v11"></script>
+  <script src="lai-api.js?v=kb-v11"></script>
+  <script src="family-features.js?v=kb-v11"></script>
+  <script src="app.js?v=kb-v11"></script>
 </body>
 </html>

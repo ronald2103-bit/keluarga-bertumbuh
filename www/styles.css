@@ -322,6 +322,14 @@ body.kid .kid-badge { display: inline-block; }
 .bar i { display: block; height: 100%; background: var(--teal); border-radius: 999px; }
 .member-row-stat { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; }
 
+/* ---------- Persembahan ---------- */
+.offering { grid-column: span 12; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+.offering-qr { flex: none; background: #fff; border: 2px solid var(--teal); border-radius: 18px; padding: 10px; }
+.offering-qr img { display: block; width: 200px; height: 200px; object-fit: contain; }
+.offering-text { flex: 1 1 320px; min-width: 0; }
+.offering-text .actions { margin-top: 10px; }
+@media (max-width: 680px) { .offering { justify-content: center; text-align: left; } .offering-qr img { width: 220px; height: 220px; } }
+
 /* ---------- Footer ---------- */
 .footer { margin-top: 40px; padding: 28px 0 40px; border-top: 1px solid var(--line); color: var(--muted); }
 .footer p { margin-bottom: .4em; }
