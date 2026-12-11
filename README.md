@@ -49,7 +49,7 @@ Alternatif dengan PHP: `cd www && LAI_API_KEY=... php -S localhost:8000`.
 
 **Cara otomatis (GitHub → FTPS):** di repo GitHub buka *Settings → Secrets and variables → Actions*, isi `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` (sebaiknya akun FTP khusus yang hanya bisa mengakses folder ini) dan opsional `FTP_DIR` (bawaan `/public_html/keluarga-bertumbuh/`). Setiap perubahan di `www/` terunggah otomatis.
 
-Setelah mengubah file di `www/`, naikkan `VERSION` di `www/sw.js` (misalnya `kb-v2`) agar perangkat pengguna mengambil versi terbaru.
+**Pembaruan otomatis di perangkat jemaat:** setelah mengubah file di `www/`, jalankan `npm run bump` (atau `node scripts/bump-version.cjs`) lalu unggah. Perintah ini menaikkan versi di `www/version.json`, `index.html` (meta `app-version` dan `?v=` pada file CSS/JS), dan `www/sw.js`. Setiap kali aplikasi dibuka, kembali ke layar, atau tiap 30 menit, aplikasi membandingkan versinya dengan `version.json` di server. Bila berbeda, cache aplikasi dihapus dan halaman dimuat ulang otomatis (di web maupun APK Android). Data keluarga (localStorage dan Alkitab offline) tidak ikut terhapus. Bila pengguna sedang mengetik atau membuka pengaturan, yang muncul hanya tombol "Perbarui sekarang".
 
 ## 3d. Renungan & doa per pasal, bacaan sebelumnya, ceklis harian
 

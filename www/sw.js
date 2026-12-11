@@ -1,6 +1,6 @@
 /* Service worker Keluarga Bertumbuh: aplikasi tetap bisa dibuka saat offline + notifikasi pengingat.
    Naikkan VERSION setiap kali file aplikasi diperbarui agar pengguna mendapat versi terbaru. */
-const VERSION = 'kb-v9';
+const VERSION = 'kb-v10';
 const FILES = ['./', './index.html', './config.js', './bacaan-data.js', './styles.css', './app.js', './lai-api.js', './family-features.js',
   './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -12,7 +12,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (url.pathname.includes('/api/')) return; // teks Alkitab selalu lewat jaringan (sesuai lisensi), tidak di-cache SW
+  if (url.pathname.includes('/api/') || url.pathname.endsWith('/version.json')) return; // teks Alkitab selalu lewat jaringan (sesuai lisensi), tidak di-cache SW
   // Jaringan dulu (selalu terbaru), cadangan dari cache saat offline.
   e.respondWith(fetch(e.request)
     .then((r) => { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); return r; })

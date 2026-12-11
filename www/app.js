@@ -828,6 +828,9 @@
         case 'open-settings':
           openSettings();
           break;
+        case 'apply-update':
+          applyUpdate(t.dataset.version);
+          break;
         case 'open-past':
           openPast();
           break;
@@ -936,6 +939,70 @@
     });
   }
 
+  /* ---------- Pembaruan otomatis ----------
+     Versi halaman ini (meta app-version) dibandingkan dengan www/version.json di server.
+     Bila berbeda: cache aplikasi dihapus lalu halaman dimuat ulang. Data keluarga
+     (localStorage & Alkitab offline di IndexedDB) TIDAK ikut terhapus. */
+  const APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '';
+  let updateChecking = false;
+
+  function userBusy() {
+    if ([...document.querySelectorAll('dialog')].some((d) => d.open)) return true;
+    const el = document.activeElement;
+    return !!(el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.value && el.type !== 'checkbox');
+  }
+
+  async function applyUpdate(version) {
+    try { sessionStorage.setItem(`kb-reloaded-${version}`, '1'); } catch (e) { /* abaikan */ }
+    toast('Memperbarui aplikasi ke versi terbaru…');
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter((k) => k.startsWith('kb-')).map((k) => caches.delete(k)));
+      }
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => {})));
+      }
+    } catch (e) { /* tetap muat ulang */ }
+    setTimeout(() => location.replace(`${location.pathname}?v=${encodeURIComponent(version)}${location.hash}`), 400);
+  }
+
+  function showUpdateBar(version) {
+    const el = $('#apiBanner');
+    el.className = 'banner show ok';
+    el.innerHTML = `Versi baru aplikasi tersedia. <button class="btn link" type="button" data-action="apply-update" data-version="${esc(version)}">Perbarui sekarang</button>`;
+  }
+
+  async function checkForUpdate() {
+    if (updateChecking || !APP_VERSION || !/^https?:$/.test(location.protocol)) return;
+    updateChecking = true;
+    try {
+      const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const { version } = await r.json();
+      if (!version || version === APP_VERSION) return;
+      let tried = false;
+      try { tried = !!sessionStorage.getItem(`kb-reloaded-${version}`); } catch (e) { /* abaikan */ }
+      if (tried) { showUpdateBar(version); return; } // cegah muat ulang berulang
+      if (userBusy()) showUpdateBar(version);
+      else await applyUpdate(version);
+    } catch (e) {
+      /* offline: coba lagi nanti */
+    } finally {
+      updateChecking = false;
+    }
+  }
+
+  function startUpdateChecks() {
+    // Rapikan alamat setelah pembaruan (?v=...)
+    if (/[?&]v=/.test(location.search) && history.replaceState) history.replaceState(null, '', location.pathname + location.hash);
+    setTimeout(checkForUpdate, 1500);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+    window.addEventListener('online', checkForUpdate);
+    setInterval(checkForUpdate, 30 * 60 * 1000);
+  }
+
   function registerSW() {
     if (isNative || !('serviceWorker' in navigator)) return;
     if (!/^https?:$/.test(location.protocol) || window.self !== window.top) return;
@@ -954,6 +1021,7 @@
     await loadChapter();
     Reminders.start(onReminderDue);
     registerSW();
+    startUpdateChecks();
     // Saat aplikasi dibiarkan terbuka melewati tengah malam
     setInterval(() => {
       if (Plan.ensureToday(L.BOOKS)) {
