@@ -4,93 +4,147 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Analitik Keluarga Bertumbuh</title>
-  <meta name="theme-color" content="#1f7a74">
-  <link rel="icon" href="../keluarga-bertumbuh/icon.svg" type="image/svg+xml">
+  <title>Analitik Aplikasi · GPIB Jemaat EIRENE</title>
+  <meta name="theme-color" content="#14284b">
+  <link rel="icon" href="/wp-content/uploads/2022/04/cropped-New-Logo-GPIB-150x150.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root { --teal:#1f7a74; --teal-700:#155a55; --teal-50:#e9f4f1; --teal-100:#d3e9e5; --cream:#fbf6ee; --cream-2:#f4ecdf; --coral:#e9876c; --coral-700:#b9573d;
-      --ink:#22302e; --muted:#5b6966; --line:#e6dccb; --card:#fffdf9; --grid:#ece4d6; }
+    /* Mengikuti tampilan gpib-eirene.org: navy, krem, emas · Playfair Display + Source Sans 3 */
+    :root { --navy:#14284b; --navy-900:#0c1a34; --cream:#faf7f0; --cream-2:#f3eee2; --gold:#e9cf95; --gold-700:#8a6a28;
+      --ink:#1e2433; --muted:#5a6172; --line:#e7e2d6; --card:#ffffff; --grid:#ece7db; --accent:#14284b; }
     * { box-sizing: border-box; min-width: 0; }
-    body { margin: 0; font: 16px/1.55 "Nunito","Segoe UI",system-ui,sans-serif; color: var(--ink); background: var(--cream); }
-    button, input, select { font: inherit; color: inherit; }
-    :focus-visible { outline: 3px solid rgba(31,122,116,.4); outline-offset: 2px; border-radius: 8px; }
-    .wrap { width: min(1180px, 100% - 32px); margin-inline: auto; }
-    header.top { background: var(--teal); color: #fbf6ee; }
-    header.top .wrap { display: flex; align-items: center; gap: 12px; padding: 14px 0; flex-wrap: wrap; }
-    header.top strong { font-size: 1.1rem; }
-    header.top .who { margin-left: auto; font-size: .9rem; opacity: .95; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1px solid transparent; font-weight: 800; cursor: pointer; }
-    .btn.primary { background: var(--teal); color: #fff; } .btn.primary:hover { background: var(--teal-700); }
-    .btn.ghost { background: transparent; border-color: var(--line); } .btn.light { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.35); min-height: 36px; padding: 6px 14px; }
-    .btn.link { background: none; border: 0; color: var(--teal-700); text-decoration: underline; padding: 6px 0; min-height: 0; font-weight: 700; }
+    body { margin: 0; font: 16px/1.6 "Source Sans 3","Segoe UI",system-ui,sans-serif; color: var(--ink); background: var(--cream); }
+    h1, h2 { font-family: "Playfair Display", Georgia, serif; color: var(--navy); }
+    button, input { font: inherit; color: inherit; }
+    a { color: var(--navy); }
+    :focus-visible { outline: 3px solid rgba(20,40,75,.35); outline-offset: 2px; border-radius: 8px; }
+    .wrap { width: min(1100px, 100% - 32px); margin-inline: auto; }
+    .topbar { background: var(--navy-900); color: #d9dce4; font-size: .85rem; }
+    .topbar .wrap { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; flex-wrap: wrap; }
+    .site-head { background: var(--cream); border-bottom: 3px solid var(--gold); }
+    .site-head .wrap { display: flex; align-items: center; gap: 14px; padding: 14px 0; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--navy); }
+    .brand img { width: 46px; height: 46px; border-radius: 50%; }
+    .brand b { font-family: "Playfair Display", Georgia, serif; font-size: 1.3rem; display: block; line-height: 1.1; }
+    .brand small { color: var(--muted); font-size: .85rem; }
+    .who { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: .9rem; color: var(--muted); flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 20px; border-radius: 999px; border: 1px solid transparent; font-weight: 700; cursor: pointer; text-decoration: none; }
+    .btn.primary { background: var(--navy); color: #fff; } .btn.primary:hover { background: var(--navy-900); }
+    .btn.outline { background: transparent; border-color: var(--navy); color: var(--navy); min-height: 38px; padding: 6px 16px; }
+    .btn.link { background: none; border: 0; color: var(--navy); text-decoration: underline; padding: 6px 0; min-height: 0; }
     .btn[disabled] { opacity: .6; cursor: wait; }
-    /* login */
-    .login { min-height: calc(100vh - 64px); display: grid; place-items: center; padding: 24px 16px; }
-    .login-card { width: min(420px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 28px; box-shadow: 0 10px 30px rgba(34,48,46,.08); }
-    .login-card h1 { font-size: 1.5rem; margin: 10px 0 6px; line-height: 1.2; }
-    .field { display: grid; gap: 6px; font-weight: 700; font-size: .9rem; color: var(--muted); margin: 16px 0; }
-    .field input { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 1rem; background: #fff; color: var(--ink); }
+    .eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .75rem; font-weight: 800; color: var(--gold-700); margin: 0 0 6px; }
+    .hero { background: var(--navy); color: #fff; }
+    .hero .wrap { padding: 36px 0 34px; }
+    .hero .eyebrow { color: var(--gold); }
+    .hero h1 { color: #fff; margin: 0; font-size: clamp(1.9rem, 4vw, 2.8rem); line-height: 1.1; }
+    .hero p { margin: 8px 0 0; color: #d9dce4; max-width: 60ch; }
+    .muted { color: var(--muted); } .small { font-size: .88rem; }
+    .login { padding: 40px 16px 64px; display: grid; place-items: center; }
+    .login-card { width: min(440px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 30px; box-shadow: 0 12px 30px rgba(20,40,75,.08); margin-top: -70px; position: relative; }
+    .login-card h2 { font-size: 1.6rem; margin: 0 0 6px; line-height: 1.2; }
+    .field { display: grid; gap: 6px; font-weight: 700; font-size: .92rem; color: var(--muted); margin: 16px 0; }
+    .field input { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 1rem; background: #fff; color: var(--ink); }
     .field input.code { font-size: 1.6rem; letter-spacing: .4em; text-align: center; font-weight: 800; }
-    .msg { font-size: .92rem; border-radius: 12px; padding: 10px 14px; margin: 10px 0 0; }
-    .msg.ok { background: var(--teal-50); color: var(--teal-700); } .msg.err { background: #fde8e3; color: #8a2f1b; }
-    .muted { color: var(--muted); } .small { font-size: .85rem; }
-    /* dashboard */
-    main.dash { padding: 22px 0 48px; }
-    .head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-    .head-row h1 { margin: 0; font-size: clamp(1.5rem, 3.2vw, 2.1rem); line-height: 1.15; text-wrap: balance; }
-    .range { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
-    .range button { border: 0; background: none; padding: 8px 14px; border-radius: 999px; font-weight: 800; cursor: pointer; color: var(--muted); min-height: 40px; }
-    .range button[aria-pressed="true"] { background: var(--teal); color: #fff; }
+    .msg { font-size: .92rem; border-radius: 10px; padding: 10px 14px; margin: 10px 0 0; }
+    .msg.ok { background: #eef2f8; color: var(--navy); } .msg.err { background: #fbe9e5; color: #8a2f1b; }
+    main.dash { padding: 24px 0 48px; }
+    .head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .head-row h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.15; text-wrap: balance; }
+    .range { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+    .range button { border: 0; background: none; padding: 8px 14px; border-radius: 999px; font-weight: 700; cursor: pointer; color: var(--muted); min-height: 40px; }
+    .range button[aria-pressed="true"] { background: var(--navy); color: #fff; }
     .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
-    .tile .k { font-size: .82rem; font-weight: 700; color: var(--muted); }
-    .tile .v { font-size: 1.9rem; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; }
-    .tile .s { font-size: .8rem; color: var(--muted); }
+    .tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+    .tile .k { font-size: .76rem; font-weight: 800; color: var(--gold-700); text-transform: uppercase; letter-spacing: .06em; }
+    .tile .v { font-family: "Playfair Display", Georgia, serif; font-size: 2rem; font-weight: 700; line-height: 1.15; color: var(--navy); font-variant-numeric: tabular-nums; }
+    .tile .s { font-size: .82rem; color: var(--muted); }
     .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; margin-bottom: 16px; }
-    .card h2 { font-size: 1.05rem; margin: 0 0 4px; } .card .sub { font-size: .85rem; color: var(--muted); margin: 0 0 10px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 16px; }
+    .card h2 { font-size: 1.2rem; margin: 0 0 2px; } .card .sub { font-size: .88rem; color: var(--muted); margin: 0 0 10px; }
     .fig { position: relative; height: 260px; }
-    .fig svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-    .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: .82rem; padding: 6px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); display: none; z-index: 2; }
+    .fig svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: none; }
+    .tip { position: absolute; pointer-events: none; background: var(--navy-900); color: #fff; font-size: .82rem; padding: 6px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -115%); display: none; z-index: 2; }
     .bars { display: grid; gap: 8px; }
-    .bar-row { display: grid; grid-template-columns: 110px 1fr 48px; gap: 10px; align-items: center; font-size: .92rem; }
+    .bar-row { display: grid; grid-template-columns: 130px 1fr 48px; gap: 10px; align-items: center; font-size: .92rem; }
+    .bar-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bar-track { height: 14px; background: var(--cream-2); border-radius: 0 4px 4px 0; }
-    .bar-track i { display: block; height: 100%; background: var(--teal); border-radius: 0 4px 4px 0; min-width: 2px; }
+    .bar-track i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
     .bar-row b { text-align: right; font-variant-numeric: tabular-nums; }
-    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
     th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { color: var(--gold-700); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
     td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
     .scroll { overflow-x: auto; max-height: 340px; overflow-y: auto; }
     .empty { color: var(--muted); font-style: italic; padding: 10px 0; }
-    .note { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+    .note { font-size: .86rem; color: var(--muted); margin-top: 8px; }
+    .apps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+    .app-card { display: flex; flex-direction: column; gap: 14px; text-align: left; background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--app, var(--navy)); border-radius: 16px; padding: 20px; cursor: pointer; transition: box-shadow .15s, transform .15s; }
+    .app-card:hover { box-shadow: 0 12px 28px rgba(20,40,75,.12); transform: translateY(-2px); }
+    .app-head { display: flex; gap: 14px; align-items: center; }
+    .app-icon { width: 60px; height: 60px; border-radius: 16px; flex: none; display: grid; place-items: center; overflow: hidden; color: #fff; font-weight: 800; font-size: 1.3rem; box-shadow: 0 4px 12px rgba(20,40,75,.15); }
+    .app-icon img { width: 100%; height: 100%; display: block; }
+    .app-name { font-family: "Playfair Display", Georgia, serif; font-weight: 700; font-size: 1.2rem; line-height: 1.2; color: var(--navy); }
+    .app-desc { font-size: .9rem; color: var(--muted); }
+    .app-nums { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+    .app-nums > span { display: block; background: var(--cream); border-radius: 10px; padding: 8px 10px; }
+    .app-head > span:last-child { display: block; }
+    .app-foot, .app-head, .app-nums { width: 100%; }
+    .app-nums b { display: block; font-family: "Playfair Display", Georgia, serif; font-size: 1.35rem; color: var(--navy); font-variant-numeric: tabular-nums; }
+    .app-nums span { font-size: .74rem; color: var(--muted); font-weight: 700; }
+    .spark { width: 100%; height: 40px; display: block; }
+    .app-foot { font-size: .82rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .pill { display: inline-block; font-size: .74rem; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: var(--cream-2); color: var(--muted); }
+    .pill.on { background: #e6efe9; color: #1f5f3a; }
+    footer.site-foot { background: var(--navy-900); color: #d9dce4; font-size: .88rem; }
+    footer.site-foot .wrap { padding: 22px 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     [hidden] { display: none !important; }
     @media (max-width: 860px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid2 { grid-template-columns: 1fr; } }
-    @media (max-width: 420px) { .bar-row { grid-template-columns: 84px 1fr 40px; } .tile .v { font-size: 1.6rem; } }
+    @media (max-width: 420px) { .bar-row { grid-template-columns: 90px 1fr 40px; } .tile .v { font-size: 1.6rem; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
-  <header class="top">
+  <div class="topbar"><div class="wrap"><span>Jl. Kebon Bawang XIV No.1, Tanjung Priok</span><span>Panel pengurus · khusus admin</span></div></div>
+  <header class="site-head">
     <div class="wrap">
-      <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#fbf6ee"/><path d="M10 31c5-2.2 9.4-2.2 14 0 4.6-2.2 9-2.2 14 0v4c-5-2.2-9.4-2.2-14 0-4.6-2.2-9-2.2-14 0z" fill="#1f7a74"/><path d="M24 30V17" stroke="#1f7a74" stroke-width="2.4" stroke-linecap="round"/><path d="M24 21c0-4.5 3.4-7.5 8-7.5 0 4.5-3.4 7.5-8 7.5z" fill="#e9876c"/><path d="M24 24c0-3.8-2.9-6.3-6.8-6.3 0 3.8 2.9 6.3 6.8 6.3z" fill="#e9876c"/></svg>
-      <strong>Analitik Keluarga Bertumbuh</strong>
+      <a class="brand" href="https://gpib-eirene.org/">
+        <img src="/wp-content/uploads/2022/04/cropped-New-Logo-GPIB-150x150.png" alt="Logo GPIB">
+        <span><b>GPIB Jemaat EIRENE</b><small>Analitik Aplikasi Jemaat</small></span>
+      </a>
       <div class="who" id="who" hidden>
         <span id="whoEmail"></span>
-        <button class="btn light" type="button" id="logoutBtn">Keluar</button>
+        <button class="btn link" type="button" id="pinChange">Ubah PIN</button>
+        <button class="btn outline" type="button" id="logoutBtn">Keluar</button>
       </div>
     </div>
   </header>
 
-  <!-- ===== Login ===== -->
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Panel pengurus</p>
+      <h1>Analitik Aplikasi Jemaat</h1>
+      <p>Pantau pemakaian aplikasi jemaat GPIB Eirene secara anonim, tanpa data pribadi.</p>
+    </div>
+  </section>
+
   <section class="login" id="loginView" hidden>
     <div class="login-card">
-      <p class="muted small" style="margin:0">Panel pengurus · GPIB Jemaat Eirene</p>
-      <h1>Masuk dengan kode email</h1>
-      <form id="emailForm" autocomplete="on">
+      <p class="eyebrow">Masuk</p>
+      <h2>Masuk ke panel</h2>
+      <p class="muted small" style="margin:0">Masuk dengan PIN 6 angka. Pertama kali atau lupa PIN? Gunakan kode email.</p>
+      <form id="pinForm" autocomplete="on">
         <label class="field">Email admin
-          <input id="email" type="email" inputmode="email" autocomplete="email" required placeholder="nama@gmail.com">
+          <input id="email" type="email" inputmode="email" autocomplete="username" required placeholder="nama@gmail.com">
         </label>
-        <button class="btn primary" type="submit" id="sendBtn" style="width:100%">Kirim kode masuk</button>
+        <label class="field">PIN 6 angka
+          <input id="pin" class="code" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{6}" maxlength="6" required>
+        </label>
+        <button class="btn primary" type="submit" id="pinBtn" style="width:100%">Masuk dengan PIN</button>
+        <p class="small" style="margin:12px 0 0; text-align:center">
+          <button class="btn link" type="button" id="sendBtn">Belum punya PIN / lupa PIN? Kirim kode ke email</button>
+        </p>
       </form>
       <form id="codeForm" hidden>
         <p class="small muted" id="codeInfo"></p>
@@ -107,12 +161,47 @@
     </div>
   </section>
 
-  <!-- ===== Dasbor ===== -->
-  <main class="dash wrap" id="dashView" hidden>
+  <section class="login" id="pinSetView" hidden>
+    <div class="login-card">
+      <p class="eyebrow">Keamanan</p>
+      <h2 id="pinSetTitle">Buat PIN 6 angka</h2>
+      <p class="muted small" style="margin:0">Berikutnya cukup masuk dengan email dan PIN ini. PIN terkunci setelah 5 kali salah dan dibuka lagi lewat kode email.</p>
+      <form id="pinSetForm" autocomplete="off">
+        <label class="field">PIN baru
+          <input id="pinNew" class="code" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6}" maxlength="6" required>
+        </label>
+        <label class="field">Ulangi PIN
+          <input id="pinNew2" class="code" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{6}" maxlength="6" required>
+        </label>
+        <button class="btn primary" type="submit" id="pinSetBtn" style="width:100%">Simpan PIN</button>
+        <p class="small" style="margin:12px 0 0; text-align:center"><button class="btn link" type="button" id="pinSkip">Nanti saja</button></p>
+      </form>
+      <p class="msg" id="pinSetMsg" hidden></p>
+    </div>
+  </section>
+
+  <main class="dash wrap" id="homeView" hidden>
     <div class="head-row">
       <div>
-        <p class="muted small" style="margin:0" id="updated">Memuat data…</p>
-        <h1 id="headline">Analitik pemakaian aplikasi</h1>
+        <p class="eyebrow">Aplikasi yang dipantau</p>
+        <h1>Pilih aplikasi</h1>
+        <p class="muted small" style="margin:4px 0 0" id="homeUpdated">Memuat…</p>
+      </div>
+    </div>
+    <div class="apps-grid" id="appsGrid"></div>
+    <p class="note">Angka pada kartu: 14 hari terakhir. Aplikasi baru ditambahkan di <code>analitic-apps/apps.php</code>.</p>
+  </main>
+
+  <main class="dash wrap" id="dashView" hidden>
+    <button class="btn link" type="button" id="backHome">← Semua aplikasi</button>
+    <div class="head-row" style="margin-top:8px">
+      <div style="display:flex; gap:14px; align-items:center">
+        <span class="app-icon" id="appIcon"></span>
+        <div>
+          <p class="eyebrow" id="appName">Aplikasi</p>
+          <h1 id="headline">Analitik pemakaian</h1>
+          <p class="muted small" style="margin:2px 0 0" id="updated">Memuat data…</p>
+        </div>
       </div>
       <div class="range" role="group" aria-label="Rentang waktu">
         <button type="button" data-days="7" aria-pressed="false">7 hari</button>
@@ -124,28 +213,28 @@
     <div class="tiles" id="tiles"></div>
 
     <div class="card">
-      <h2>Keluarga (perangkat) aktif per hari</h2>
-      <p class="sub">Jumlah perangkat yang membuka aplikasi setiap hari.</p>
+      <h2>Perangkat aktif per hari</h2>
+      <p class="sub">Jumlah HP/browser yang membuka aplikasi setiap hari.</p>
       <div class="fig" id="figActive"><svg role="img" aria-label="Grafik perangkat aktif per hari"></svg><div class="tip"></div></div>
     </div>
 
     <div class="grid2">
       <div class="card">
-        <h2>Pasal selesai dibaca per hari</h2>
-        <p class="sub">Berapa kali "Tandai selesai hari ini" ditekan.</p>
-        <div class="fig" id="figChapters" style="height:220px"><svg role="img" aria-label="Grafik pasal selesai per hari"></svg><div class="tip"></div></div>
+        <h2 id="chart2Title">Aktivitas per hari</h2>
+        <p class="sub" id="chart2Sub"></p>
+        <div class="fig" id="figChart2" style="height:220px"><svg role="img" aria-label="Grafik aktivitas per hari"></svg><div class="tip"></div></div>
       </div>
       <div class="card">
-        <h2>Kitab yang paling banyak dibaca</h2>
-        <p class="sub">Jumlah pasal selesai per kitab dalam rentang ini.</p>
-        <div class="bars" id="books"></div>
+        <h2 id="barsTitle">Aktivitas teratas</h2>
+        <p class="sub" id="barsSub"></p>
+        <div class="bars" id="bars"></div>
       </div>
     </div>
 
     <div class="grid2">
       <div class="card">
-        <h2>Pasal terpopuler</h2>
-        <div class="scroll"><table id="topChapters"></table></div>
+        <h2 id="topTitle">Rincian</h2>
+        <div class="scroll"><table id="topTable"></table></div>
       </div>
       <div class="card">
         <h2>Data harian</h2>
@@ -153,8 +242,10 @@
       </div>
     </div>
 
-    <p class="note">Data anonim: tanpa nama, isi doa, catatan, atau syukur. Satu "perangkat" = satu HP/browser yang membuka aplikasi (bisa dipakai beberapa anggota keluarga). Jemaat dapat mematikan statistik di pengaturan aplikasi. Unduhan APK diambil dari halaman rilis GitHub.</p>
+    <p class="note">Data anonim: tanpa nama, isi doa, catatan, atau data pribadi. Satu "perangkat" = satu HP/browser (bisa dipakai beberapa anggota keluarga). Jemaat dapat mematikan statistik di pengaturan aplikasi. Unduhan APK diambil dari halaman rilis GitHub.</p>
   </main>
+
+  <footer class="site-foot"><div class="wrap"><span>© GPIB Jemaat EIRENE · Tanjung Priok, Jakarta Utara</span><a href="https://gpib-eirene.org/" style="color:#e9cf95">gpib-eirene.org</a></div></footer>
 
   <script src="dashboard.js"></script>
 </body>

@@ -5,7 +5,9 @@
  * Login tanpa password: kode 6 angka dikirim ke email admin yang terdaftar.
  *   POST ?action=request  {email}        -> kirim kode (berlaku 10 menit)
  *   POST ?action=verify   {email, code}  -> sesi 7 hari (cookie HttpOnly)
- *   GET  ?action=me | ?action=stats&days=30 | POST ?action=logout
+ *   POST ?action=pin_login {email, pin}  -> masuk dengan PIN 6 angka (dibuat setelah login kode email)
+ *   POST ?action=pin_set   {pin}         -> buat/ubah PIN (harus sudah masuk)
+ *   GET  ?action=me | ?action=apps | ?action=stats&app=<id>&days=30 | POST ?action=logout
  *
  * Konfigurasi opsional DI LUAR public_html: /home/<akun>/kb-analitic-config.php
  *   <?php return ['ADMIN_EMAILS' => ['adm.gpibeirene@gmail.com'], 'MAIL_FROM' => 'noreply@gpib-eirene.org'];
@@ -74,6 +76,18 @@ function set_cookie(string $val, int $exp): void {
     setcookie(COOKIE, $val, ['expires' => $exp, 'path' => '/analitic-apps/', 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
 }
 
+function start_session(string $email): void {
+    global $AUTH;
+    $tok = bin2hex(random_bytes(32));
+    $exp = time() + SESSION_DAYS * 86400;
+    $s = array_filter(jread("$AUTH/sessions.json"), fn($x) => $x['exp'] > time());
+    $s[hash('sha256', $tok)] = ['email' => $email, 'exp' => $exp, 'at' => date('c')];
+    jwrite("$AUTH/sessions.json", $s);
+    set_cookie($tok, $exp);
+}
+function pin_file(string $email): string { global $AUTH; return "$AUTH/pin-" . hash('sha256', strtolower($email)) . '.json'; }
+function is_admin(string $email): bool { return in_array(strtolower($email), array_map('strtolower', (array) cfg()['ADMIN_EMAILS']), true); }
+
 $action = (string) ($_GET['action'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'];
 // Semua POST harus dari halaman panel sendiri (cegah CSRF bersama cookie SameSite=Strict)
@@ -118,13 +132,43 @@ if ($action === 'verify' && $method === 'POST') {
         out(401, ['error' => 'Kode salah. Sisa percobaan: ' . (5 - $o['tries']) . '.']);
     }
     @unlink($f);
-    $tok = bin2hex(random_bytes(32));
-    $exp = time() + SESSION_DAYS * 86400;
-    $s = array_filter(jread("$AUTH/sessions.json"), fn($x) => $x['exp'] > time());
-    $s[hash('sha256', $tok)] = ['email' => $email, 'exp' => $exp, 'at' => date('c')];
-    jwrite("$AUTH/sessions.json", $s);
-    set_cookie($tok, $exp);
-    out(200, ['ok' => true, 'email' => $email]);
+    // Login lewat kode email juga membuka PIN yang terkunci
+    $pf = pin_file($email);
+    if (is_file($pf)) { $p = jread($pf); $p['fails'] = 0; $p['locked'] = false; jwrite($pf, $p); }
+    start_session($email);
+    out(200, ['ok' => true, 'email' => $email, 'hasPin' => is_file($pf) && !empty(jread($pf)['h'])]);
+}
+
+if ($action === 'pin_login' && $method === 'POST') {
+    $b = body();
+    $email = strtolower(trim((string) ($b['email'] ?? '')));
+    $pin = preg_replace('/\D/', '', (string) ($b['pin'] ?? ''));
+    $generic = 'Email atau PIN salah, atau PIN belum dibuat. Masuk dengan kode email.';
+    if (limited('pin-ip:' . client_ip(), 15, 3600)) out(429, ['error' => 'Terlalu banyak percobaan. Coba lagi dalam satu jam atau masuk dengan kode email.']);
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($pin) !== 6 || !is_admin($email)) out(401, ['error' => $generic]);
+    $pf = pin_file($email);
+    $p = jread($pf);
+    if (empty($p['h'])) out(401, ['error' => $generic]);
+    if (!empty($p['locked'])) out(423, ['error' => 'PIN terkunci karena terlalu banyak salah. Masuk dengan kode email untuk membukanya.']);
+    if (!password_verify($pin, $p['h'])) {
+        $p['fails'] = (int) ($p['fails'] ?? 0) + 1;
+        if ($p['fails'] >= 5) $p['locked'] = true;
+        jwrite($pf, $p);
+        out(401, ['error' => $p['locked'] ? 'PIN terkunci karena 5 kali salah. Masuk dengan kode email untuk membukanya.' : 'PIN salah. Sisa percobaan: ' . (5 - $p['fails']) . '.']);
+    }
+    $p['fails'] = 0; jwrite($pf, $p);
+    start_session($email);
+    out(200, ['ok' => true, 'email' => $email, 'hasPin' => true]);
+}
+
+if ($action === 'pin_set' && $method === 'POST') {
+    $email = session_email();
+    if (!$email) out(401, ['error' => 'Belum masuk.']);
+    $pin = preg_replace('/\D/', '', (string) (body()['pin'] ?? ''));
+    if (strlen($pin) !== 6) out(400, ['error' => 'PIN harus 6 angka.']);
+    if (preg_match('/^(\d)\1{5}$/', $pin) || in_array($pin, ['123456', '654321', '012345', '123123'], true)) out(400, ['error' => 'PIN terlalu mudah ditebak. Pilih 6 angka lain.']);
+    jwrite(pin_file($email), ['h' => password_hash($pin, PASSWORD_DEFAULT), 'fails' => 0, 'locked' => false, 'at' => date('c')]);
+    out(200, ['ok' => true]);
 }
 
 if ($action === 'logout' && $method === 'POST') {
@@ -138,52 +182,79 @@ if ($action === 'logout' && $method === 'POST') {
 
 if ($action === 'me') {
     $e = session_email();
-    out($e ? 200 : 401, $e ? ['email' => $e] : ['error' => 'Belum masuk.']);
+    out($e ? 200 : 401, $e ? ['email' => $e, 'hasPin' => !empty(jread(pin_file($e))['h'])] : ['error' => 'Belum masuk.']);
+}
+
+/* ---------- Data per aplikasi ---------- */
+function apps(): array {
+    $c = cfg();
+    $list = !empty($c['APPS']) ? $c['APPS'] : (include __DIR__ . '/apps.php');
+    return array_values(array_filter($list, fn($a) => preg_match('/^[a-z0-9-]{2,40}$/', (string) ($a['id'] ?? ''))));
+}
+function app_by_id(string $id): ?array { foreach (apps() as $a) if ($a['id'] === $id) return $a; return null; }
+function public_app(array $a): array {
+    return ['id' => $a['id'], 'name' => $a['name'], 'desc' => $a['desc'] ?? '', 'url' => $a['url'] ?? '', 'kind' => $a['kind'] ?? 'generic',
+            'icon' => !empty($a['icon']) ? 'icons/' . basename((string) $a['icon']) : '', 'color' => $a['color'] ?? '#1f7a74', 'repo' => $a['repo'] ?? ''];
+}
+
+/** Mengumpulkan statistik $days hari terakhir untuk satu aplikasi. */
+function collect_stats(array $app, int $days): array {
+    global $DATA;
+    $dir = $DATA . '/' . trim((string) $app['data'], '/');
+    $tz = new DateTimeZone('Asia/Jakarta');
+    $today = new DateTime('today', $tz);
+    $series = []; $all = []; $last7 = []; $events = []; $labels = [];
+    $books = []; $chapters = []; $kids = 0; $mSum = 0; $mN = 0;
+    for ($i = $days - 1; $i >= 0; $i--) {
+        $d = (clone $today)->modify("-$i day")->format('Y-m-d');
+        $x = jread("$dir/$d.json");
+        $dev = $x['devices'] ?? [];
+        $ev = $x['events'] ?? [];
+        $acts = 0;
+        foreach ($ev as $k => $n) { $events[$k] = ($events[$k] ?? 0) + (int) $n; if ($k !== 'open') $acts += (int) $n; }
+        $series[] = ['date' => $d, 'active' => count($dev), 'actions' => $acts,
+                     'chapters' => (int) ($ev['chapter_done'] ?? 0), 'prayers' => (int) ($ev['prayer_done'] ?? 0)];
+        foreach ($dev as $id => $info) { $all[$id] = $info; if ($i < 7) $last7[$id] = true; }
+        foreach (($x['books'] ?? []) as $k => $n) $books[$k] = ($books[$k] ?? 0) + $n;
+        foreach (($x['chapters'] ?? []) as $k => $n) $chapters[$k] = ($chapters[$k] ?? 0) + $n;
+        foreach (($x['labels'] ?? []) as $e => $ls) foreach ($ls as $l => $n) $labels["$e · $l"] = ($labels["$e · $l"] ?? 0) + $n;
+    }
+    $platform = ['web' => 0, 'android' => 0];
+    foreach ($all as $info) {
+        $platform[($info['p'] ?? '') === 'android' ? 'android' : 'web']++;
+        if (!empty($info['k'])) $kids++;
+        if (!empty($info['m'])) { $mSum += $info['m']; $mN++; }
+    }
+    arsort($events); arsort($books); arsort($chapters); arsort($labels);
+    $lastActive = null;
+    for ($j = count($series) - 1; $j >= 0; $j--) if ($series[$j]['active']) { $lastActive = $series[$j]['date']; break; }
+    return [
+        'days' => $days, 'series' => $series, 'devices' => count($all), 'active7' => count($last7),
+        'activeToday' => end($series)['active'], 'platform' => $platform, 'events' => $events,
+        'lastActive' => $lastActive,
+        'kidMode' => $kids, 'avgMembers' => $mN ? round($mSum / $mN, 1) : 0,
+        'books' => array_slice($books, 0, 11, true), 'topChapters' => array_slice($chapters, 0, 10, true),
+        'labels' => array_slice($labels, 0, 12, true),
+    ];
+}
+
+if ($action === 'apps') {
+    if (!session_email()) out(401, ['error' => 'Belum masuk.']);
+    $list = [];
+    foreach (apps() as $a) {
+        $st = collect_stats($a, 14);
+        $list[] = public_app($a) + ['active7' => $st['active7'], 'activeToday' => $st['activeToday'], 'devices14' => $st['devices'],
+                                     'lastActive' => $st['lastActive'], 'spark' => array_column($st['series'], 'active')];
+    }
+    out(200, ['apps' => $list, 'generated' => (new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('c')]);
 }
 
 if ($action === 'stats') {
     if (!session_email()) out(401, ['error' => 'Belum masuk.']);
+    $app = app_by_id((string) ($_GET['app'] ?? 'keluarga-bertumbuh'));
+    if (!$app) out(404, ['error' => 'Aplikasi tidak dikenal.']);
     $days = max(7, min(365, (int) ($_GET['days'] ?? 30)));
-    $tz = new DateTimeZone('Asia/Jakarta');
-    $today = new DateTime('today', $tz);
-    $series = [];
-    $all = []; $last7 = []; $platform = ['web' => 0, 'android' => 0]; $kids = 0; $membersSum = 0; $membersN = 0;
-    $events = ['open' => 0, 'chapter_done' => 0, 'prayer_done' => 0];
-    $books = []; $chapters = [];
-    for ($i = $days - 1; $i >= 0; $i--) {
-        $d = (clone $today)->modify("-$i day")->format('Y-m-d');
-        $x = jread("$DATA/stats/$d.json");
-        $dev = $x['devices'] ?? [];
-        $ev = $x['events'] ?? [];
-        $series[] = ['date' => $d, 'active' => count($dev), 'chapters' => (int) ($ev['chapter_done'] ?? 0), 'prayers' => (int) ($ev['prayer_done'] ?? 0)];
-        foreach ($dev as $id => $info) {
-            $all[$id] = $info;
-            if ($i < 7) $last7[$id] = true;
-        }
-        foreach ($events as $k => $_) $events[$k] += (int) ($ev[$k] ?? 0);
-        foreach (($x['books'] ?? []) as $k => $n) $books[$k] = ($books[$k] ?? 0) + $n;
-        foreach (($x['chapters'] ?? []) as $k => $n) $chapters[$k] = ($chapters[$k] ?? 0) + $n;
-    }
-    foreach ($all as $info) {
-        $platform[$info['p'] === 'android' ? 'android' : 'web']++;
-        if (!empty($info['k'])) $kids++;
-        if (!empty($info['m'])) { $membersSum += $info['m']; $membersN++; }
-    }
-    arsort($books); arsort($chapters);
-    out(200, [
-        'days' => $days,
-        'generated' => (new DateTime('now', $tz))->format('c'),
-        'series' => $series,
-        'devices' => count($all),
-        'active7' => count($last7),
-        'activeToday' => end($series)['active'],
-        'platform' => $platform,
-        'kidMode' => $kids,
-        'avgMembers' => $membersN ? round($membersSum / $membersN, 1) : 0,
-        'events' => $events,
-        'books' => array_slice($books, 0, 11, true),
-        'topChapters' => array_slice($chapters, 0, 10, true),
-    ]);
+    out(200, ['app' => public_app($app), 'generated' => (new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('c')] + collect_stats($app, $days));
 }
 
 out(404, ['error' => 'Tidak ditemukan.']);

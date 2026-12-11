@@ -4,9 +4,9 @@ DirectoryIndex index.html
 <FilesMatch "\.(php|php\d|phtml|phar|pl|py|cgi|sh)$">
   Require all denied
 </FilesMatch>
-<Files "api.php">
+<FilesMatch "^(api|collect)\.php$">
   Require all granted
-</Files>
+</FilesMatch>
 <IfModule mod_headers.c>
   Header set X-Robots-Tag "noindex, nofollow"
   Header set X-Content-Type-Options "nosniff"
