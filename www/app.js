@@ -51,6 +51,33 @@
     toast(`Buka ${ref} di Alkitab Anda. Tombol ini langsung membuka aplikasi Alkitab di HP Android.`);
   }
 
+  /* ---------- Statistik anonim (bisa dimatikan di pengaturan) ---------- */
+  const Stats = {
+    id() {
+      let id = Store.state.settings.deviceId;
+      if (!id) {
+        const a = new Uint8Array(12);
+        (window.crypto || {}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_, i) => { a[i] = Math.random() * 256; });
+        id = Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+        Store.update((s) => { s.settings.deviceId = id; });
+      }
+      return id;
+    },
+    send(e, extra = {}) {
+      if (Store.state.settings.statsOptOut || !/^https?:$/.test(location.protocol)) return;
+      const body = JSON.stringify({ d: this.id(), e, p: isNative ? 'android' : 'web', m: Members.list().length, k: Store.state.settings.kidMode ? 1 : 0, ...extra });
+      try {
+        fetch('api/stats.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+      } catch (err) { /* abaikan */ }
+    },
+    openToday() {
+      const t = dateKey();
+      if (Store.state.settings.statsOpenSent === t) return;
+      Store.update((s) => { s.settings.statsOpenSent = t; });
+      this.send('open');
+    }
+  };
+
   /* ---------- Toast ---------- */
   let toastTimer;
   function toast(msg) {
@@ -572,6 +599,7 @@
   function openSettings() {
     const s = Store.state;
     $('#familyName').value = s.settings.familyName;
+    $('#statsOn').checked = !s.settings.statsOptOut;
     $('#settingsTitle').textContent = fam() ? `Pengaturan Keluarga ${fam()}` : 'Pengaturan keluarga';
     $('#memberCount').value = s.members.length;
     $('#memberRows').innerHTML = memberRowsHTML(s.members);
@@ -592,7 +620,7 @@
   function applySettings() {
     const rows = readRows().filter((r) => r.name.trim() || r.id);
     Members.replaceAll(rows.length ? rows : [{ name: 'Anggota 1', role: 'dewasa' }]);
-    Store.update((s) => { s.settings.familyName = cleanFam($('#familyName').value); s.settings.onboarded = true; });
+    Store.update((s) => { s.settings.familyName = cleanFam($('#familyName').value); s.settings.onboarded = true; s.settings.statsOptOut = !$('#statsOn').checked; });
     const book = $('#settingsBook').value;
     const max = L.bookBySlug(book).chapters;
     const chap = Math.min(max, Math.max(1, parseInt($('#settingsChapter').value, 10) || 1));
@@ -706,6 +734,7 @@
         toast('Tanda selesai dibatalkan.');
       } else {
         const ch = ui.chapter || {};
+        Stats.send('chapter_done', { b: Store.state.plan.book, c: Store.state.plan.chapter });
         Plan.markDone({ book: Store.state.plan.book, bookName: L.bookBySlug(Store.state.plan.book).name, chapter: Store.state.plan.chapter, title: ch.title || (ui.devotion && ui.devotion.title), theme: ui.devotion && ui.devotion.theme });
         toast(Members.readsOn().length ? `Puji Tuhan, ${famLabel('keluarga')}! Bacaan hari ini selesai. 🎉` : 'Selesai! Jangan lupa tandai siapa saja yang ikut membaca.');
       }
@@ -725,6 +754,7 @@
         Prayers.unlogToday();
       } else {
         Prayers.logPrayed(ui.devotion ? ui.devotion.theme : '', ui.devotion ? ui.devotion.ref : '');
+        Stats.send('prayer_done');
         toast(`Amin. Doa ${famLabel('bersama')} hari ini tercatat. 🙏`);
       }
       renderPrayer();
@@ -1022,6 +1052,7 @@
     Reminders.start(onReminderDue);
     registerSW();
     startUpdateChecks();
+    setTimeout(() => Stats.openToday(), 2500);
     // Saat aplikasi dibiarkan terbuka melewati tengah malam
     setInterval(() => {
       if (Plan.ensureToday(L.BOOKS)) {

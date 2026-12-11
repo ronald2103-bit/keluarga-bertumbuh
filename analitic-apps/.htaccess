@@ -1,0 +1,16 @@
+# Panel analitik: hanya api.php yang boleh dijalankan; jangan diindeks mesin pencari.
+Options -Indexes
+DirectoryIndex index.html
+<FilesMatch "\.(php|php\d|phtml|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>
+<Files "api.php">
+  Require all granted
+</Files>
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "DENY"
+  Header set Referrer-Policy "no-referrer"
+  Header set Cache-Control "no-cache"
+</IfModule>

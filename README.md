@@ -51,6 +51,14 @@ Alternatif dengan PHP: `cd www && LAI_API_KEY=... php -S localhost:8000`.
 
 **Pembaruan otomatis di perangkat jemaat:** setelah mengubah file di `www/`, jalankan `npm run bump` (atau `node scripts/bump-version.cjs`) lalu unggah. Perintah ini menaikkan versi di `www/version.json`, `index.html` (meta `app-version` dan `?v=` pada file CSS/JS), dan `www/sw.js`. Setiap kali aplikasi dibuka, kembali ke layar, atau tiap 30 menit, aplikasi membandingkan versinya dengan `version.json` di server. Bila berbeda, cache aplikasi dihapus dan halaman dimuat ulang otomatis (di web maupun APK Android). Data keluarga (localStorage dan Alkitab offline) tidak ikut terhapus. Bila pengguna sedang mengetik atau membuka pengaturan, yang muncul hanya tombol "Perbarui sekarang".
 
+## 3e. Statistik anonim & panel analitik (gpib-eirene.org/analitic-apps)
+
+- Aplikasi mengirim kejadian anonim ke `www/api/stats.php`: aplikasi dibuka (sekali sehari), pasal selesai, doa bersama, jenis perangkat (web/Android), jumlah anggota, mode anak. **Tidak ada** nama, isi doa, catatan, atau syukur. ID perangkat acak di-hash dengan garam rahasia server. Jemaat bisa mematikannya di *Atur keluarga → Statistik anonim*.
+- Data disimpan per hari di luar `public_html`: `/home/<akun>/kb-data/stats/YYYY-MM-DD.json`.
+- Panel admin di folder `analitic-apps/` (unggah ke `public_html/analitic-apps/`). Login tanpa password: masukkan email admin → kode 6 angka dikirim lewat email (fungsi `mail()` hosting), berlaku 10 menit, maks. 5 percobaan; sesi 7 hari dengan cookie HttpOnly/Secure/SameSite=Strict; permintaan kode dibatasi per email dan per IP.
+- Email admin bawaan: `adm.gpibeirene@gmail.com`. Untuk mengubah atau menambah, buat `/home/<akun>/kb-analitic-config.php` (di luar public_html): `<?php return ['ADMIN_EMAILS' => ['adm.gpibeirene@gmail.com'], 'MAIL_FROM' => 'noreply@gpib-eirene.org'];`
+- Bila email kode tidak sampai: periksa folder Spam, pastikan alamat pengirim (`MAIL_FROM`) ada di domain gpib-eirene.org, dan aktifkan SPF/DKIM di cPanel → Email Deliverability.
+
 ## 3d. Renungan & doa per pasal, bacaan sebelumnya, ceklis harian
 
 - `www/bacaan-data.js` berisi bahan renungan untuk setiap pasal di 11 kitab rencana baca (351 pasal): judul, tema, pokok bacaan, dan referensi ayat utama — tulisan sendiri, tanpa teks Alkitab. Renungan, pertanyaan diskusi, dan **doa bersama** disusun dari bahan ini, jadi berubah setiap hari mengikuti pasal yang dibaca, menyebut nama keluarga dan setiap anggota, serta memasukkan pokok doa keluarga yang masih aktif.

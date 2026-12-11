@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Analitik Keluarga Bertumbuh</title>
+  <meta name="theme-color" content="#1f7a74">
+  <link rel="icon" href="../keluarga-bertumbuh/icon.svg" type="image/svg+xml">
+  <style>
+    :root { --teal:#1f7a74; --teal-700:#155a55; --teal-50:#e9f4f1; --teal-100:#d3e9e5; --cream:#fbf6ee; --cream-2:#f4ecdf; --coral:#e9876c; --coral-700:#b9573d;
+      --ink:#22302e; --muted:#5b6966; --line:#e6dccb; --card:#fffdf9; --grid:#ece4d6; }
+    * { box-sizing: border-box; min-width: 0; }
+    body { margin: 0; font: 16px/1.55 "Nunito","Segoe UI",system-ui,sans-serif; color: var(--ink); background: var(--cream); }
+    button, input, select { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid rgba(31,122,116,.4); outline-offset: 2px; border-radius: 8px; }
+    .wrap { width: min(1180px, 100% - 32px); margin-inline: auto; }
+    header.top { background: var(--teal); color: #fbf6ee; }
+    header.top .wrap { display: flex; align-items: center; gap: 12px; padding: 14px 0; flex-wrap: wrap; }
+    header.top strong { font-size: 1.1rem; }
+    header.top .who { margin-left: auto; font-size: .9rem; opacity: .95; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 1px solid transparent; font-weight: 800; cursor: pointer; }
+    .btn.primary { background: var(--teal); color: #fff; } .btn.primary:hover { background: var(--teal-700); }
+    .btn.ghost { background: transparent; border-color: var(--line); } .btn.light { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.35); min-height: 36px; padding: 6px 14px; }
+    .btn.link { background: none; border: 0; color: var(--teal-700); text-decoration: underline; padding: 6px 0; min-height: 0; font-weight: 700; }
+    .btn[disabled] { opacity: .6; cursor: wait; }
+    /* login */
+    .login { min-height: calc(100vh - 64px); display: grid; place-items: center; padding: 24px 16px; }
+    .login-card { width: min(420px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 28px; box-shadow: 0 10px 30px rgba(34,48,46,.08); }
+    .login-card h1 { font-size: 1.5rem; margin: 10px 0 6px; line-height: 1.2; }
+    .field { display: grid; gap: 6px; font-weight: 700; font-size: .9rem; color: var(--muted); margin: 16px 0; }
+    .field input { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 1rem; background: #fff; color: var(--ink); }
+    .field input.code { font-size: 1.6rem; letter-spacing: .4em; text-align: center; font-weight: 800; }
+    .msg { font-size: .92rem; border-radius: 12px; padding: 10px 14px; margin: 10px 0 0; }
+    .msg.ok { background: var(--teal-50); color: var(--teal-700); } .msg.err { background: #fde8e3; color: #8a2f1b; }
+    .muted { color: var(--muted); } .small { font-size: .85rem; }
+    /* dashboard */
+    main.dash { padding: 22px 0 48px; }
+    .head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+    .head-row h1 { margin: 0; font-size: clamp(1.5rem, 3.2vw, 2.1rem); line-height: 1.15; text-wrap: balance; }
+    .range { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+    .range button { border: 0; background: none; padding: 8px 14px; border-radius: 999px; font-weight: 800; cursor: pointer; color: var(--muted); min-height: 40px; }
+    .range button[aria-pressed="true"] { background: var(--teal); color: #fff; }
+    .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+    .tile .k { font-size: .82rem; font-weight: 700; color: var(--muted); }
+    .tile .v { font-size: 1.9rem; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .tile .s { font-size: .8rem; color: var(--muted); }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; margin-bottom: 16px; }
+    .card h2 { font-size: 1.05rem; margin: 0 0 4px; } .card .sub { font-size: .85rem; color: var(--muted); margin: 0 0 10px; }
+    .fig { position: relative; height: 260px; }
+    .fig svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: .82rem; padding: 6px 10px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); display: none; z-index: 2; }
+    .bars { display: grid; gap: 8px; }
+    .bar-row { display: grid; grid-template-columns: 110px 1fr 48px; gap: 10px; align-items: center; font-size: .92rem; }
+    .bar-track { height: 14px; background: var(--cream-2); border-radius: 0 4px 4px 0; }
+    .bar-track i { display: block; height: 100%; background: var(--teal); border-radius: 0 4px 4px 0; min-width: 2px; }
+    .bar-row b { text-align: right; font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+    .scroll { overflow-x: auto; max-height: 340px; overflow-y: auto; }
+    .empty { color: var(--muted); font-style: italic; padding: 10px 0; }
+    .note { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 860px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid2 { grid-template-columns: 1fr; } }
+    @media (max-width: 420px) { .bar-row { grid-template-columns: 84px 1fr 40px; } .tile .v { font-size: 1.6rem; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#fbf6ee"/><path d="M10 31c5-2.2 9.4-2.2 14 0 4.6-2.2 9-2.2 14 0v4c-5-2.2-9.4-2.2-14 0-4.6-2.2-9-2.2-14 0z" fill="#1f7a74"/><path d="M24 30V17" stroke="#1f7a74" stroke-width="2.4" stroke-linecap="round"/><path d="M24 21c0-4.5 3.4-7.5 8-7.5 0 4.5-3.4 7.5-8 7.5z" fill="#e9876c"/><path d="M24 24c0-3.8-2.9-6.3-6.8-6.3 0 3.8 2.9 6.3 6.8 6.3z" fill="#e9876c"/></svg>
+      <strong>Analitik Keluarga Bertumbuh</strong>
+      <div class="who" id="who" hidden>
+        <span id="whoEmail"></span>
+        <button class="btn light" type="button" id="logoutBtn">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== Login ===== -->
+  <section class="login" id="loginView" hidden>
+    <div class="login-card">
+      <p class="muted small" style="margin:0">Panel pengurus · GPIB Jemaat Eirene</p>
+      <h1>Masuk dengan kode email</h1>
+      <form id="emailForm" autocomplete="on">
+        <label class="field">Email admin
+          <input id="email" type="email" inputmode="email" autocomplete="email" required placeholder="nama@gmail.com">
+        </label>
+        <button class="btn primary" type="submit" id="sendBtn" style="width:100%">Kirim kode masuk</button>
+      </form>
+      <form id="codeForm" hidden>
+        <p class="small muted" id="codeInfo"></p>
+        <label class="field">Kode 6 angka
+          <input id="code" class="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        </label>
+        <button class="btn primary" type="submit" id="verifyBtn" style="width:100%">Masuk</button>
+        <p class="small" style="margin:10px 0 0; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap">
+          <button class="btn link" type="button" id="resendBtn">Kirim ulang kode</button>
+          <button class="btn link" type="button" id="backBtn">Ganti email</button>
+        </p>
+      </form>
+      <p class="msg" id="loginMsg" hidden></p>
+    </div>
+  </section>
+
+  <!-- ===== Dasbor ===== -->
+  <main class="dash wrap" id="dashView" hidden>
+    <div class="head-row">
+      <div>
+        <p class="muted small" style="margin:0" id="updated">Memuat data…</p>
+        <h1 id="headline">Analitik pemakaian aplikasi</h1>
+      </div>
+      <div class="range" role="group" aria-label="Rentang waktu">
+        <button type="button" data-days="7" aria-pressed="false">7 hari</button>
+        <button type="button" data-days="30" aria-pressed="true">30 hari</button>
+        <button type="button" data-days="90" aria-pressed="false">90 hari</button>
+      </div>
+    </div>
+
+    <div class="tiles" id="tiles"></div>
+
+    <div class="card">
+      <h2>Keluarga (perangkat) aktif per hari</h2>
+      <p class="sub">Jumlah perangkat yang membuka aplikasi setiap hari.</p>
+      <div class="fig" id="figActive"><svg role="img" aria-label="Grafik perangkat aktif per hari"></svg><div class="tip"></div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Pasal selesai dibaca per hari</h2>
+        <p class="sub">Berapa kali "Tandai selesai hari ini" ditekan.</p>
+        <div class="fig" id="figChapters" style="height:220px"><svg role="img" aria-label="Grafik pasal selesai per hari"></svg><div class="tip"></div></div>
+      </div>
+      <div class="card">
+        <h2>Kitab yang paling banyak dibaca</h2>
+        <p class="sub">Jumlah pasal selesai per kitab dalam rentang ini.</p>
+        <div class="bars" id="books"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Pasal terpopuler</h2>
+        <div class="scroll"><table id="topChapters"></table></div>
+      </div>
+      <div class="card">
+        <h2>Data harian</h2>
+        <div class="scroll"><table id="daily"></table></div>
+      </div>
+    </div>
+
+    <p class="note">Data anonim: tanpa nama, isi doa, catatan, atau syukur. Satu "perangkat" = satu HP/browser yang membuka aplikasi (bisa dipakai beberapa anggota keluarga). Jemaat dapat mematikan statistik di pengaturan aplikasi. Unduhan APK diambil dari halaman rilis GitHub.</p>
+  </main>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>
